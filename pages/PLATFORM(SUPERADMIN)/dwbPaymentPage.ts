@@ -7,6 +7,9 @@
 // The DWB payment link is a PUBLIC consumer page (no admin login), e.g. the
 // MANILA WATER COMPANY link:
 //   https://test-pay.billeroo.com/<linkId>/payment
+// This class holds the Manila Water form plus everything every DWB biller
+// shares (Payment Summary, Consent, receipt). Other billers' forms subclass it
+// (see dwbPagibigPage.ts).
 //
 // FLOW:
 //   /payment          biller form (fields vary per biller; Manila Water:
@@ -82,10 +85,15 @@ export class DwbPaymentPage {
     this.duplicateTransactionMessage = page.getByText(/double transaction/i).first();
   }
 
+  // The first field of this biller's form — what open() waits on.
+  protected get firstField(): Locator {
+    return this.accountNumberInput;
+  }
+
   // Wait on the form field, not 'load' — third-party assets can stall 'load'.
   async open(url: string) {
     await this.page.goto(url, { waitUntil: 'domcontentloaded' });
-    await this.accountNumberInput.waitFor({ state: 'visible', timeout: 60_000 });
+    await this.firstField.waitFor({ state: 'visible', timeout: 60_000 });
     console.log(`[DwbPaymentPage] Opened DWB link: ${url}`);
   }
 
@@ -100,28 +108,30 @@ export class DwbPaymentPage {
     await this.nextButton.click();
   }
 
-  // Fills the form and clicks Next, retrying with a fresh amount (from
-  // `nextAmount`) when the account was already paid that amount today.
+  // Fills the form (via `fill`) and clicks Next, retrying with a fresh amount
+  // (from `nextAmount`) when the account was already paid that amount today.
   // Returns the amount that reached the Payment Summary.
-  async submitWithUniqueAmount(f: Omit<DwbManilaWaterForm, 'amount'>, nextAmount: () => string, maxAttempts = 3): Promise<string> {
+  async submitWithUniqueAmount(fill: (amount: string) => Promise<void>, nextAmount: () => string, maxAttempts = 3): Promise<string> {
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       const amount = nextAmount();
       if (attempt > 1) await this.open(this.page.url().replace(/\/payment\/details$/, '/payment'));
-      await this.fillManilaWaterForm({ ...f, amount });
+      await fill(amount);
       await this.clickNext();
       await this.summaryHeading.or(this.duplicateTransactionMessage).first().waitFor({ state: 'visible', timeout: 60_000 });
       if (await this.summaryHeading.isVisible()) return amount;
-      console.log(`[DwbPaymentPage] Amount ${amount} already paid today for ${f.accountNumber} — retrying with another amount`);
+      console.log(`[DwbPaymentPage] Amount ${amount} already paid today — retrying with another amount`);
     }
-    throw new Error(`Double-transaction rejection for ${f.accountNumber} on ${maxAttempts} different amounts.`);
+    throw new Error(`Double-transaction rejection on ${maxAttempts} different amounts.`);
   }
 
-  // One "<label>" row of a details table (the form's Add-on Fee row, or the
-  // Payment Summary's rows) -> its value cell.
+  // One "<label>" row of a details table (the form's Add-on Fee row, the
+  // Payment Summary's rows, or the receipt's) -> its value cell. `label` is
+  // plain text, e.g. 'Email(Optional)' or 'Payment Period (Start)'.
   detailValue(label: string): Locator {
+    const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return this.page
       .locator('tr')
-      .filter({ has: this.page.locator('td.payment-details-field', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) })
+      .filter({ has: this.page.locator('td.payment-details-field', { hasText: new RegExp(`^\\s*${escaped}\\s*$`) }) })
       .locator('td.payment-details-value');
   }
 
@@ -132,7 +142,7 @@ export class DwbPaymentPage {
     await expect(this.detailValue('Account Name'), 'Summary account name').toHaveText(expected.accountName);
     await expect(this.detailValue('Bill Amount'), 'Summary bill amount').toHaveText(expected.billAmount);
     if (expected.email !== undefined) {
-      await expect(this.detailValue('Email\\(Optional\\)'), 'Summary email').toHaveText(expected.email);
+      await expect(this.detailValue('Email(Optional)'), 'Summary email').toHaveText(expected.email);
     }
     await expect(this.detailValue('Add-on Fee'), 'Summary add-on fee').toHaveText(expected.addOnFee);
     await expect(this.totalAmount, 'Summary total').toHaveText(`${expected.totalAmount} PHP`);
@@ -172,11 +182,13 @@ export class DwbPaymentPage {
 
   // Service Fee is TLPE's card fee (not known before paying), so the total is
   // checked as Bill + Add-on + whatever Service Fee the receipt shows.
-  async assertReceipt(expected: { transactionReference: string; accountNumber: string; name: string; paymentMethod: string; billAmount: string; addOnFee: string }) {
+  // `rows` = biller-specific receipt rows to check, as label -> exact value.
+  async assertReceipt(expected: { transactionReference: string; rows: Record<string, string>; paymentMethod: string; billAmount: string; addOnFee: string }) {
     await expect(this.receiptStatusBanner, 'Receipt should say the payment posted').toHaveText('Payment has been posted successfully');
     await expect(this.detailValue('Transaction Reference')).toHaveText(expected.transactionReference);
-    await expect(this.detailValue('Account Number')).toHaveText(expected.accountNumber);
-    await expect(this.detailValue('Name')).toHaveText(expected.name);
+    for (const [label, value] of Object.entries(expected.rows)) {
+      await expect(this.detailValue(label), `Receipt "${label}"`).toHaveText(value);
+    }
     await expect(this.detailValue('Payment Method')).toHaveText(expected.paymentMethod);
     await expect(this.detailValue('Bill Amount')).toHaveText(`${expected.billAmount} PHP`);
     await expect(this.detailValue('Add-on Fee')).toHaveText(`${expected.addOnFee} PHP`);

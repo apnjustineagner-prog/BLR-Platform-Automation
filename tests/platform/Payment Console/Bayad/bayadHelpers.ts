@@ -86,8 +86,8 @@ export function registerBayadHooks() {
     // Resolve the in-app context for the account this project runs under.
     bayadState.context = accountForProject(testInfo.project.name).paymentConsoleContext;
     await applyZoom(page, 0.5); // zoom out to 50% so wide tables/modals fit
-    await page.goto('https://test-web-admin.billeroo.com/dashboard');
-    await page.waitForLoadState('networkidle');
+    // Straight to the console (no dashboard hop / networkidle wait).
+    await bayadState.paymentConsole.openPaymentConsole();
   });
 
   test.afterEach(async ({ page }, testInfo) => {

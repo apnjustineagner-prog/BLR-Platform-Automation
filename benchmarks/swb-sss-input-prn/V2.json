@@ -1,0 +1,146 @@
+{
+  "label": "V2",
+  "url": "https://test-new-sss.billeroo.com/1722b098-aa14-4728-af69-e0803671d4c3/inputprn",
+  "updatedAt": "2026-10-20T06:55:05.000Z",
+  "runsAveraged": 1,
+  "runsExcluded": 0,
+  "summary": {
+    "openInputPrnPage": {
+      "total": {
+        "avg": 1047,
+        "median": 1047,
+        "min": 1047,
+        "max": 1047
+      },
+      "server": null
+    },
+    "prnLookup": {
+      "total": {
+        "avg": 1063,
+        "median": 1063,
+        "min": 1063,
+        "max": 1063
+      },
+      "server": null
+    },
+    "openConsent": {
+      "total": {
+        "avg": 248,
+        "median": 248,
+        "min": 248,
+        "max": 248
+      },
+      "server": null
+    },
+    "consentToTlpe": {
+      "total": {
+        "avg": 3277,
+        "median": 3277,
+        "min": 3277,
+        "max": 3277
+      },
+      "server": null
+    },
+    "tlpeToConfirmPayment": {
+      "total": {
+        "avg": 2007,
+        "median": 2007,
+        "min": 2007,
+        "max": 2007
+      },
+      "server": null
+    },
+    "payTo3ds": {
+      "total": {
+        "avg": 3454,
+        "median": 3454,
+        "min": 3454,
+        "max": 3454
+      },
+      "server": null
+    },
+    "threeDsToResult": {
+      "total": {
+        "avg": 13094,
+        "median": 13094,
+        "min": 13094,
+        "max": 13094
+      },
+      "server": null
+    },
+    "resultToReceipt": {
+      "total": {
+        "avg": 512,
+        "median": 512,
+        "min": 512,
+        "max": 512
+      },
+      "server": null
+    }
+  },
+  "totalFlow": {
+    "avg": 24702,
+    "median": 24702,
+    "min": 24702,
+    "max": 24702
+  },
+  "rawRuns": [
+    {
+      "label": "V2",
+      "url": "https://test-new-sss.billeroo.com/1722b098-aa14-4728-af69-e0803671d4c3/inputprn",
+      "measuredAt": "2026-10-20T06:55:05.000Z",
+      "prn": "OC250000001410",
+      "transactionReference": "261020065437QJR1449",
+      "postingStatus": "Payment has been posted successfully",
+      "steps": {
+        "openInputPrnPage": {
+          "totalMs": 1047,
+          "serverMs": null
+        },
+        "prnLookup": {
+          "totalMs": 1063,
+          "serverMs": null
+        },
+        "openConsent": {
+          "totalMs": 248,
+          "serverMs": null
+        },
+        "consentToTlpe": {
+          "totalMs": 3277,
+          "serverMs": null
+        },
+        "tlpeToConfirmPayment": {
+          "totalMs": 2007,
+          "serverMs": null
+        },
+        "payTo3ds": {
+          "totalMs": 3454,
+          "serverMs": null
+        },
+        "threeDsToResult": {
+          "totalMs": 13094,
+          "serverMs": null
+        },
+        "resultToReceipt": {
+          "totalMs": 512,
+          "serverMs": null
+        }
+      },
+      "postingFailedAttempts": [
+        {
+          "prn": "SC250000002257",
+          "transactionReference": "261020065516RHP6845"
+        },
+        {
+          "prn": "SC250000002299",
+          "transactionReference": "261020065550POE7648"
+        },
+        {
+          "prn": "SC250000002503",
+          "transactionReference": "261020065629XYP2660"
+        }
+      ],
+      "note": "Recovered from console output: the run aborted after 3 posting failures before writing results; server (TTFB) times were not logged."
+    }
+  ]
+}

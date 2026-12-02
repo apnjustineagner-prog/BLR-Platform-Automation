@@ -88,7 +88,7 @@ export const accounts: Record<string, TestAccount> = {
     key: 'mainMerchant',
     label: 'Main Merchant',
     username: 'mainlevel2',
-    password: 'Qwertymeow!2',
+    password: 'Qwertymeow!3',
     storageStateFile: 'storageState.mainMerchant.json',
     // Merchant console has NO Business Name selector (already scoped to its
     // own business) — omit businessCategoryAccount so the flow skips that step.
@@ -117,8 +117,8 @@ export const accounts: Record<string, TestAccount> = {
   mainAgent: {
     key: 'mainAgent',
     label: 'Main Agent',
-    username: 'resty.MainAgent',
-    password: 'Qwertymeow!2',
+    username: 'resty.mainAgent',
+    password: 'Qwertymeow!3',
     storageStateFile: 'storageState.mainAgent.json',
     paymentConsoleContext: { ...DEFAULT_CONTEXT },
     // TODO: confirm which credentials Main Agent has; assume ECPay for now.

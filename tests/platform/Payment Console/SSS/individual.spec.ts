@@ -45,118 +45,123 @@ registerSssHooks();
 
 test.describe('Payment Console — SSS — Individual', () => {
 
-  test(
-    'Generate PRN and Pay e2e',
-    { tag: ['@smoke', '@regression'] },
-    async ({ page }, testInfo) => {
-      const { paymentConsole, transactionPage, context } = sssState;
-      // Full flow + Generate PRN month scan + up to 2 min IMAP email poll.
-      testInfo.setTimeout(300_000);
-      const baseName = 'BLR-905';
-      const biller = sssBillers.individual;
-      const gen = sssIndividualGeneratePrn;
-      const amount = gen.amount;        // 1200.00
-      const addOnFee = '0.00';          // expected 0.00 for SSS
-      const serviceFee = '0.00';        // expected 0.00 for SSS
-      const totalAmount = amount;       // Total == Bill (both fees 0.00)
-      const email = context.email;
+  // Paid run — no retries: a retry after Confirm would pay a second PRN.
+  test.describe(() => {
+    test.describe.configure({ retries: 0 });
 
-      // Cutoff BEFORE paying so we only accept a receipt email that arrives after.
-      const beforePayment = new Date();
+    test(
+      'Generate PRN and Pay e2e',
+      { tag: ['@smoke', '@regression'] },
+      async ({ page }, testInfo) => {
+        const { paymentConsole, transactionPage, context } = sssState;
+        // Full flow + Generate PRN month scan + up to 2 min IMAP email poll.
+        testInfo.setTimeout(300_000);
+        const baseName = 'BLR-905';
+        const biller = sssBillers.individual;
+        const gen = sssIndividualGeneratePrn;
+        const amount = gen.amount;        // 1200.00
+        const addOnFee = '0.00';          // expected 0.00 for SSS
+        const serviceFee = '0.00';        // expected 0.00 for SSS
+        const totalAmount = amount;       // Total == Bill (both fees 0.00)
+        const email = context.email;
 
-      await navigateAndSelectBiller(biller);
+        // Cutoff BEFORE paying so we only accept a receipt email that arrives after.
+        const beforePayment = new Date();
 
-      const prn = await test.step('Generate a PRN (OFW; scan Applicable Months until unpaid)', async () => {
-        return paymentConsole.generateIndividualPRN({
-          ssNumber: gen.ssNumbers[0],
-          memberTypeLabel: gen.memberTypeLabel,
-          amount,
-          startYear: gen.monthSearchStartYear,
-          endYear: gen.monthSearchEndYear,
+        await navigateAndSelectBiller(biller);
+
+        const prn = await test.step('Generate a PRN (OFW; scan Applicable Months until unpaid)', async () => {
+          return paymentConsole.generateIndividualPRN({
+            ssNumber: gen.ssNumbers[0],
+            memberTypeLabel: gen.memberTypeLabel,
+            amount,
+            startYear: gen.monthSearchStartYear,
+            endYear: gen.monthSearchEndYear,
+          });
         });
-      });
-      expect(prn, 'Generate PRN should auto-fill a PRN on the form').not.toBe('');
+        expect(prn, 'Generate PRN should auto-fill a PRN on the form').not.toBe('');
 
-      await test.step('Fill Country Code and Email, then Pay Now', async () => {
-        await paymentConsole.selectCountryCode('PH');
-        await paymentConsole.fillBillerEmail(email);
-        await paymentConsole.clickSssPayNow();
-      });
-
-      await test.step('Verify Payment Summary matches input', async () => {
-        await paymentConsole.assertPaymentSummaryDetails({
-          billerName: biller.name,
-          accountNumber: prn,       // the PRN is echoed in the summary
-          amount,
-          email,
-          addOnFee,
-          serviceFee,
-          totalAmount,
+        await test.step('Fill Country Code and Email, then Pay Now', async () => {
+          await paymentConsole.selectCountryCode('PH');
+          await paymentConsole.fillBillerEmail(email);
+          await paymentConsole.clickSssPayNow();
         });
-        await paymentConsole.waitForModalSettled();
-        await attachScreenshot(testInfo, { page, fullPage: true, baseName, label: 'payment-summary' });
-      });
 
-      await test.step('Confirm the payment', async () => {
-        await paymentConsole.clickConfirm();
-      });
-
-      await test.step('Verify the Transaction Receipt', async () => {
-        await paymentConsole.assertPaymentReceipt({
-          billerName: biller.name,
-          // SSS renders Account Number blank on the receipt (expected behavior).
-          accountNumber: '',
-          amount,
-          addOnFee,
-          serviceFee,
-          totalAmount,
+        await test.step('Verify Payment Summary matches input', async () => {
+          await paymentConsole.assertPaymentSummaryDetails({
+            billerName: biller.name,
+            accountNumber: prn,       // the PRN is echoed in the summary
+            amount,
+            email,
+            addOnFee,
+            serviceFee,
+            totalAmount,
+          });
+          await paymentConsole.waitForModalSettled();
+          await attachScreenshot(testInfo, { page, fullPage: true, baseName, label: 'payment-summary' });
         });
-        await attachScreenshot(testInfo, { page, fullPage: true, baseName, label: 'transaction-receipt' });
-      });
 
-      const merchantReference = await paymentConsole.getMerchantReferenceNumber();
-
-      await test.step('Verify transaction reflects in Transaction History', async () => {
-        await transactionPage.goToTransactionList();
-        await transactionPage.searchByReference(merchantReference);
-        await transactionPage.assertTransactionRow({
-          billerName: biller.name,
-          merchantReference,
+        await test.step('Confirm the payment', async () => {
+          await paymentConsole.clickConfirm();
         });
-        await attachScreenshot(testInfo, { page, fullPage: true, baseName, label: 'transaction-history' });
-      });
 
-      await test.step('Verify fee breakdown in the View Transaction modal', async () => {
-        await transactionPage.viewTransaction(merchantReference);
-        await transactionPage.assertTransactionDetails({
-          billerName: biller.name,
-          processor: 'SSS',
-          merchantReference,
-          billAmount: amount,
-          addOnFee,
-          serviceFee,
-          totalAmount,
-          statusDescription: 'Payment Posted',
+        await test.step('Verify the Transaction Receipt', async () => {
+          await paymentConsole.assertPaymentReceipt({
+            billerName: biller.name,
+            // SSS renders Account Number blank on the receipt (expected behavior).
+            accountNumber: '',
+            amount,
+            addOnFee,
+            serviceFee,
+            totalAmount,
+          });
+          await attachScreenshot(testInfo, { page, fullPage: true, baseName, label: 'transaction-receipt' });
         });
-        await attachScreenshot(testInfo, {
-          locator: transactionPage.viewModalLocator(),
-          baseName,
-          label: 'transaction-view-modal',
-        });
-        await transactionPage.closeViewTransaction();
-      });
 
-      const receiptEmail = await test.step('Fetch the receipt email', async () => {
-        return fetchTransactionReceiptEmail(beforePayment, merchantReference);
-      });
-      await attachEmailScreenshot(testInfo, page, receiptEmail, { baseName, label: 'email-receipt' });
-      await test.step('Verify the receipt email details', async () => {
-        expect(receiptEmail.toAddress, 'Receipt should be sent to the payer email').toContain(email);
-        expect(receiptEmail.body, 'Email should confirm a successful transaction').toContain('Transaction Successful');
-        expect(receiptEmail.body, 'Email should show the merchant reference').toContain(merchantReference);
-      });
-    }
-  );
+        const merchantReference = await paymentConsole.getMerchantReferenceNumber();
+
+        await test.step('Verify transaction reflects in Transaction History', async () => {
+          await transactionPage.goToTransactionList();
+          await transactionPage.searchByReference(merchantReference);
+          await transactionPage.assertTransactionRow({
+            billerName: biller.name,
+            merchantReference,
+          });
+          await attachScreenshot(testInfo, { page, fullPage: true, baseName, label: 'transaction-history' });
+        });
+
+        await test.step('Verify fee breakdown in the View Transaction modal', async () => {
+          await transactionPage.viewTransaction(merchantReference);
+          await transactionPage.assertTransactionDetails({
+            billerName: biller.name,
+            processor: 'SSS',
+            merchantReference,
+            billAmount: amount,
+            addOnFee,
+            serviceFee,
+            totalAmount,
+            statusDescription: 'Payment Posted',
+          });
+          await attachScreenshot(testInfo, {
+            locator: transactionPage.viewModalLocator(),
+            baseName,
+            label: 'transaction-view-modal',
+          });
+          await transactionPage.closeViewTransaction();
+        });
+
+        const receiptEmail = await test.step('Fetch the receipt email', async () => {
+          return fetchTransactionReceiptEmail(beforePayment, merchantReference);
+        });
+        await attachEmailScreenshot(testInfo, page, receiptEmail, { baseName, label: 'email-receipt' });
+        await test.step('Verify the receipt email details', async () => {
+          expect(receiptEmail.toAddress, 'Receipt should be sent to the payer email').toContain(email);
+          expect(receiptEmail.body, 'Email should confirm a successful transaction').toContain('Transaction Successful');
+          expect(receiptEmail.body, 'Email should show the merchant reference').toContain(merchantReference);
+        });
+      }
+    );
+  });
 
   // ----------------------------------------------------------------------------
   // NEGATIVE — each submits an invalid payment and asserts it's rejected (SSS

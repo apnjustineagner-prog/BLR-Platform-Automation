@@ -1,0 +1,76 @@
+---
+inclusion: fileMatch
+fileMatchPattern: ["tests/**", "pages/**", "utils/**", "playwright.config.ts"]
+---
+
+# Playwright Automation Conventions
+
+Project: Billeroo platform E2E suite. TypeScript + Playwright (`@playwright/test`).
+
+## Reporting
+- Test results are NOT reported to Qase. Do not create or update Qase test runs, results, or cases from the automation.
+- Do not add `qase(...)` wrappers to new tests. Existing `qase(...)` titles may stay as they are unless the user asks to change them.
+- Evidence is local: Playwright video, screenshots, and the run log in `logs/`.
+
+## Recording and evidence
+- Every run is recorded on video. `playwright.config.ts` sets `video: 'on'`.
+- Each test attaches a screenshot of its written test case (title, preconditions, steps, and expected results) at the start of the test, so the recorded case text is visible in the report.
+- Screenshots of key checkpoints use `attachScreenshot(testInfo, {...})` and are named with `baseName` (e.g. `BLR-3674-payment-summary.png`).
+- Keep `test.step(...)` titles readable. They appear in the report and the run log.
+
+## Project structure
+- `tests/` holds specs, grouped by area and processor, e.g. `tests/platform/Payment Console/Bayad/`.
+- Each folder with shared flow logic has a `<name>Helpers.ts` file next to its specs. Specs import from it and do not duplicate the flow.
+- `pages/<Area>/` holds page object classes, e.g. `pages/PLATFORM(SUPERADMIN)/paymentConsolePage.ts`.
+- `utils/` holds shared helpers and data: `accounts.ts`, `paymentConsoleData.ts`, `testData.ts`, `decrypt.ts`, `encrypt.ts`, `fetchOtp.ts`, `attachScreenshot.ts`.
+- `auth.setup.ts` performs login. Do not put login logic in specs.
+
+## Projects and accounts
+- `playwright.config.ts` creates one `setup-<key>` project and one `chromium-<key>` project per account in `utils/accounts.ts`. Browser projects depend on their setup project and load `storageState.<key>.json`.
+- Run one account at a time: `npx playwright test <path> --project=chromium-<key>`.
+- Use `activeAccount()`, `accountForProject()`, and `projectSupports()` from `utils/accounts.ts` for account-specific behavior.
+- Skip processor suites an account can't run with `test.skip(!projectSupports(testInfo.project.name, '<Processor>'), reason)`, as `bayadHelpers.ts` does.
+- Running all accounts at once can cause concurrent OTP logins to race for codes in the shared inbox. Serialize them with `--workers=1`.
+
+## Page objects
+- Export the class as a named export and as the default export.
+- Declare locators as `private readonly` and assign them in the constructor.
+- Prefer `getByRole` with an accessible name. Use `#id` or `[id="..."]` only when no role or name works.
+- When the admin and merchant consoles render different markup, use `.or()` to match both. Comment which role each fallback covers.
+- Name methods with verbs: `goTo…`, `fill…`, `click…`, `select…`, `assert…`, `get…`.
+- Put assertions in `assert*` methods that use `expect` with a failure message.
+- Wait on the specific network response or visible element that signals readiness. Do not use `networkidle` alone, because it is unreliable on this SPA.
+
+## Specs
+- Tag tests with `{ tag: ['@smoke'] }` or `{ tag: ['@regression'] }`.
+- Wrap each checkpoint in `test.step('…', async () => {...})`.
+- Call `testInfo.setTimeout()` for flows that need more than the 120s default.
+- Keep the file header comment: ticket IDs covered, the run command, and any known product defects.
+
+## Timeouts and retries
+- Config values: action 45s, navigation 45s, expect 15s, per-test 120s, retries 2, workers 3.
+- Change these only in `playwright.config.ts`, not in individual specs.
+- Use `retries: 2` in `describe.configure` only for flows known to hit backend flakes, and document why.
+
+## Credentials and secrets
+- Never hardcode credentials in specs, page objects, or helpers.
+- Read the admin login from `utils/credentials.enc`. Decryption uses `CREDENTIAL_KEY` and `CREDENTIAL_IV` from `.env`.
+- Gmail access uses `GMAIL_USER` and `GMAIL_APP_PASSWORD` from `.env`.
+- Do not print secrets in logs or screenshots.
+
+## Test data
+- Put biller and account data in `utils/paymentConsoleData.ts` (or a sibling `*Data.ts` file), not in specs.
+- Generate amounts and names randomly so repeat runs don't hit duplicate-transaction checks. Keep the account number pool in data files.
+- Compute expected totals with a helper such as `computeTotalAmount()`. Do not hardcode them.
+
+## Known product behavior
+- Bayad validates account numbers up front, and has no duplicate-transaction protection (by design, per dev).
+- ECPay rejects duplicates by account number plus amount.
+- The receipt zero-pads account numbers to 10 digits, while the Payment Summary does not. Assert the submitted value and let the defect show.
+
+## Style
+- Run `npm run format` (Prettier) before finishing changes.
+- Use TypeScript types for all function parameters and return values.
+- Keep existing comment banners. Update them when behavior changes.
+- Don't add tests unless the user asks for them.
+- Don't refactor unrelated code while writing a new spec.

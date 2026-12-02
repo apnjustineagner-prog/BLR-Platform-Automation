@@ -1,0 +1,191 @@
+{
+  "label": "BLR980-V1",
+  "ticket": "BLR-977",
+  "filter": "Date Range",
+  "account": "mainAgent",
+  "timezone": "Asia/Manila",
+  "dateRange": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+  },
+  "updatedAt": "2026-11-24T06:58:13.673Z",
+  "runsAveraged": 5,
+  "summary": {
+    "openTransactionList": {
+      "total": {
+        "avg": 2653,
+        "median": 2592,
+        "min": 2382,
+        "max": 2973
+      },
+      "server": {
+        "avg": 330,
+        "median": 265,
+        "min": 257,
+        "max": 546
+      }
+    },
+    "applyDateRangeFilter": {
+      "total": {
+        "avg": 4377,
+        "median": 4328,
+        "min": 4127,
+        "max": 4910
+      },
+      "searchResponse": {
+        "avg": 4343,
+        "median": 4232,
+        "min": 4112,
+        "max": 4902
+      },
+      "searchServer": {
+        "avg": 4229,
+        "median": 4130,
+        "min": 4007,
+        "max": 4797
+      }
+    },
+    "totals": {
+      "response": {
+        "avg": 5037,
+        "median": 4864,
+        "min": 4676,
+        "max": 5717
+      },
+      "server": {
+        "avg": 634,
+        "median": 499,
+        "min": 455,
+        "max": 1015
+      },
+      "runs": 5
+    }
+  },
+  "rawRuns": [
+    {
+      "label": "BLR980-V1",
+      "account": "mainAgent",
+      "filter": "created",
+      "timezone": "Asia/Manila",
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "measuredAt": "2026-11-24T06:58:13.673Z",
+      "entries": 100000,
+      "steps": {
+        "openTransactionList": {
+          "totalMs": 2839,
+          "serverMs": 257
+        },
+        "applyDateRangeFilter": {
+          "totalMs": 4344,
+          "searchResponseMs": 4232,
+          "searchServerMs": 4130
+        },
+        "totals": {
+          "responseMs": 4744,
+          "serverMs": 455
+        }
+      }
+    },
+    {
+      "label": "BLR980-V1",
+      "account": "mainAgent",
+      "filter": "created",
+      "timezone": "Asia/Manila",
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "measuredAt": "2026-11-24T06:58:13.673Z",
+      "entries": 100000,
+      "steps": {
+        "openTransactionList": {
+          "totalMs": 2382,
+          "serverMs": 259
+        },
+        "applyDateRangeFilter": {
+          "totalMs": 4328,
+          "searchResponseMs": 4310,
+          "searchServerMs": 4164
+        },
+        "totals": {
+          "responseMs": 4864,
+          "serverMs": 499
+        }
+      }
+    },
+    {
+      "label": "BLR980-V1",
+      "account": "mainAgent",
+      "filter": "created",
+      "timezone": "Asia/Manila",
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "measuredAt": "2026-11-24T06:58:13.673Z",
+      "entries": 100000,
+      "steps": {
+        "openTransactionList": {
+          "totalMs": 2480,
+          "serverMs": 321
+        },
+        "applyDateRangeFilter": {
+          "totalMs": 4127,
+          "searchResponseMs": 4112,
+          "searchServerMs": 4007
+        },
+        "totals": {
+          "responseMs": 5184,
+          "serverMs": 1015
+        }
+      }
+    },
+    {
+      "label": "BLR980-V1",
+      "account": "mainAgent",
+      "filter": "created",
+      "timezone": "Asia/Manila",
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "measuredAt": "2026-11-24T06:58:13.673Z",
+      "entries": 100000,
+      "steps": {
+        "openTransactionList": {
+          "totalMs": 2973,
+          "serverMs": 546
+        },
+        "applyDateRangeFilter": {
+          "totalMs": 4910,
+          "searchResponseMs": 4902,
+          "searchServerMs": 4797
+        },
+        "totals": {
+          "responseMs": 5717,
+          "serverMs": 742
+        }
+      }
+    },
+    {
+      "label": "BLR980-V1",
+      "account": "mainAgent",
+      "filter": "created",
+      "timezone": "Asia/Manila",
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "measuredAt": "2026-11-24T06:58:13.673Z",
+      "entries": 100000,
+      "steps": {
+        "openTransactionList": {
+          "totalMs": 2592,
+          "serverMs": 265
+        },
+        "applyDateRangeFilter": {
+          "totalMs": 4176,
+          "searchResponseMs": 4158,
+          "searchServerMs": 4048
+        },
+        "totals": {
+          "responseMs": 4676,
+          "serverMs": 458
+        }
+      }
+    }
+  ]
+}

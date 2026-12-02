@@ -81,7 +81,8 @@ test.describe('Payment Link — DWB — Manila Water Company', () => {
   test('Valid details show a matching Payment Summary', { tag: ['@smoke', '@regression'] }, async ({ page }, testInfo) => {
     const email = accountForProject(testInfo.project.name).paymentConsoleContext.email;
     const amount = Number(await dwb.submitWithUniqueAmount(
-      { accountNumber: dwbManilaWaterAccount, accountName: ACCOUNT_NAME, email }, () => asInput(randomAmount())));
+      (a) => dwb.fillManilaWaterForm({ accountNumber: dwbManilaWaterAccount, accountName: ACCOUNT_NAME, amount: a, email }),
+      () => asInput(randomAmount())));
     await dwb.assertPaymentSummary({
       accountNumber: dwbManilaWaterAccount,
       accountName: ACCOUNT_NAME,
@@ -103,7 +104,9 @@ test.describe('Payment Link — DWB — Manila Water Company', () => {
   });
 
   test('Summary Next opens Consent and Proceed needs the 3 required boxes', { tag: ['@regression'] }, async ({ page }, testInfo) => {
-    await dwb.submitWithUniqueAmount({ accountNumber: dwbManilaWaterAccount, accountName: ACCOUNT_NAME }, () => asInput(randomAmount()));
+    await dwb.submitWithUniqueAmount(
+      (a) => dwb.fillManilaWaterForm({ accountNumber: dwbManilaWaterAccount, accountName: ACCOUNT_NAME, amount: a }),
+      () => asInput(randomAmount()));
     await dwb.openConsent();
     await expect(dwb.consentRequiredCheckboxes).toHaveCount(3);
     await expect(dwb.consentProceedButton, 'Proceed starts disabled').toBeDisabled();
@@ -121,7 +124,9 @@ test.describe('Payment Link — DWB — Manila Water Company', () => {
     const shot = (label: string) => attachScreenshot(testInfo, { page, label });
 
     await test.step(`Fill the form (account ${accountNumber}, unique amount) and check the Payment Summary`, async () => {
-      amount = Number(await dwb.submitWithUniqueAmount({ accountNumber, accountName: ACCOUNT_NAME, email }, () => asInput(randomAmount())));
+      amount = Number(await dwb.submitWithUniqueAmount(
+        (a) => dwb.fillManilaWaterForm({ accountNumber, accountName: ACCOUNT_NAME, amount: a, email }),
+        () => asInput(randomAmount())));
       console.log(`[DWB e2e] amount ${money(amount)} PHP`);
       await dwb.assertPaymentSummary({
         accountNumber, accountName: ACCOUNT_NAME, billAmount: money(amount), email,
@@ -167,7 +172,7 @@ test.describe('Payment Link — DWB — Manila Water Company', () => {
       await shot('7-receipt');
       console.log(`[DWB e2e] receipt: "${status}"`);
       await dwb.assertReceipt({
-        transactionReference, accountNumber, name: ACCOUNT_NAME, paymentMethod: 'Visa',
+        transactionReference, rows: { 'Account Number': accountNumber, Name: ACCOUNT_NAME }, paymentMethod: 'Visa',
         billAmount: money(amount), addOnFee: money(dwbManilaWaterAddOnFee),
       });
     });

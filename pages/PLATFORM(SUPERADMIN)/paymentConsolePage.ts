@@ -44,7 +44,9 @@
 //
 // ==============================================================================
 
-import { Page, expect } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
+
+const PAYMENT_CONSOLE_URL = 'https://test-web-admin.billeroo.com/payment-console';
 
 // ==============================================================================
 // PAGE OBJECT
@@ -192,9 +194,12 @@ export class PaymentConsolePage {
     this.billerAmountInput             = page
       .locator('#Amount')
       .or(page.getByRole('spinbutton', { name: 'Amount' }));
+    // Match by label, not id: the dynamic biller forms generate the id from
+    // the field config and it has changed (#email-optional -> #Email_(Optional),
+    // seen 2026-10-19). Covers "Email(Optional)" and "Email (Optional)".
     this.billerEmailInput              = page
-      .locator('#email-optional')
-      .or(page.getByRole('textbox', { name: 'Email(Optional)' }));
+      .getByRole('textbox', { name: /^Email\s*\(Optional\)$/i })
+      .first();
     this.confirmPaymentButton          = page
       .locator('#confirmPaymentButton')
       .or(page.getByRole('button', { name: 'Pay Now' }));
@@ -214,7 +219,7 @@ export class PaymentConsolePage {
     // field is a PRN (not an account number); there's a Country Code <select>
     // and a "No PRN? Generate here" link that opens the Generate PRN modal.
     // The PRN field id contains slashes/spaces, so match by attribute.
-    this.sssPrnInput                   = page.locator('[id="14_Digit_Individual_PRN_/_22_Digit_BRN"]');
+    this.sssPrnInput                   = page.locator('[id^="14_Digit_"][id$="_PRN_/_22_Digit_BRN"]'); // Individual or Employer
     this.sssGenerateReferenceLink      = page.locator('#generateReference');
     this.sssCountryCodeSelect          = page.locator('#Country_Code');
     // Generate PRN modal fields.
@@ -244,6 +249,44 @@ export class PaymentConsolePage {
 
   // --- Navigation -------------------------------------------------------------
 
+  // Opens the Payment Console by URL — the spec hooks' entry point. Skips the
+  // dashboard load + sidebar click (~1-2s per test). Retries a network-level
+  // abort (net::ERR_*, seen 2026-10-19 under parallel load), recorded as a test
+  // annotation; app errors aren't retried.
+  async openPaymentConsole(maxRetries = 2) {
+    for (let attempt = 0; ; attempt++) {
+      const lookupLoaded = this.waitForConsoleLookup();
+      try {
+        await this.page.goto(PAYMENT_CONSOLE_URL, { waitUntil: 'domcontentloaded' });
+        await this.accountCredentialSelect.waitFor({ state: 'visible', timeout: 30_000 });
+        await lookupLoaded;
+        console.log('[PaymentConsolePage] Opened Payment Console');
+        return;
+      } catch (err) {
+        const message = String(err).split('\n')[0];
+        if (!message.includes('net::ERR_') || attempt >= maxRetries) throw err;
+        test.info().annotations.push({
+          type: 'Network retry',
+          description: `Payment Console load: ${message} — retried (${attempt + 1}/${maxRetries})`,
+        });
+        console.log(`[PaymentConsolePage] Payment Console load failed (${message}) — retrying`);
+      }
+    }
+  }
+
+  // Best-effort wait for whichever lookup the role's console fetches (see
+  // goToPaymentConsole) — the Biller Account dropdown is the real readiness gate.
+  private waitForConsoleLookup() {
+    return this.page
+      .waitForResponse(
+        (res) =>
+          res.url().includes('/lookup/merchants') ||
+          res.url().includes('/payment-console/options/account-credentials'),
+        { timeout: 30_000 },
+      )
+      .catch(() => undefined);
+  }
+
   // Sidebar link name includes an icon glyph and varies between sessions, so
   // match loosely (same as bayadPage). networkidle is unreliable on this SPA.
   //
@@ -255,6 +298,14 @@ export class PaymentConsolePage {
   // So wait on WHICHEVER lookup response the current role actually makes, then
   // confirm readiness via the Biller Account dropdown (present on both roles).
   async goToPaymentConsole() {
+    // Already on a fresh console (openPaymentConsole() in the spec hooks) —
+    // skip the sidebar hop. Its lookup already loaded; waiting for it again
+    // would just sit out the 30s timeout.
+    if (new URL(this.page.url()).pathname === '/payment-console' &&
+        await this.accountCredentialSelect.isVisible()) {
+      console.log('[PaymentConsolePage] Already on Payment Console');
+      return;
+    }
     const lookupLoaded = this.page
       .waitForResponse(
         (res) =>
@@ -291,11 +342,19 @@ export class PaymentConsolePage {
   // network settles, see bayadPage.ts for the same fix).
   async selectBusinessCategoryAccount(value: string) {
     await this.businessCategoryAccountSelect.click();
-    await this.select2SearchBox.pressSequentially(value, { delay: 100 });
+    // fill() instead of slow per-key typing (~2s saved per test). If the
+    // business list hasn't loaded yet the search shows "No results found", so
+    // re-fill until the option appears (same retry idea as the dropdowns below).
+    const option = this.page.getByRole('option', { name: value }).first();
+    await expect(async () => {
+      await this.select2SearchBox.fill('');
+      await this.select2SearchBox.fill(value);
+      await expect(option).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     const credentialsLoaded = this.page.waitForResponse((res) =>
       res.url().includes('/lookup/payment-console/options/account-credentials')
     );
-    await this.page.getByRole('option', { name: value }).first().click();
+    await option.click();
     await credentialsLoaded;
   }
 
@@ -394,7 +453,9 @@ export class PaymentConsolePage {
   }
 
   async searchBillerAccount(searchTerm: string) {
-    await this.billerSearchInput.pressSequentially(searchTerm, { delay: 80 });
+    // Real key events (the autocomplete listens on keyup), no per-key delay —
+    // the exact-link wait below is what guards the autocomplete render.
+    await this.billerSearchInput.pressSequentially(searchTerm);
     // The autocomplete can render a longer superset name first (e.g. searching
     // "MANILA WATER" shows "MANILA WATER COMPANY" before the exact "MANILA
     // WATER" link appears). Falling through to the substring match at that
@@ -534,10 +595,31 @@ export class PaymentConsolePage {
     await this.sssGenPensionBoosterFlag.fill('0').catch(() => {});
     await this.sssGenAmountInput.fill(opts.amount);
 
+    // SSS can also answer one specific SS Number + month with a generic
+    // "Unsuccessful generation of reference. An error was encountered!" while
+    // every other month works (confirmed 2026-10-19: SS 3484444471 Jan-2030
+    // fails every time; Jun-2026, Jan-2027 and SS 0666666668 Jan-2030 all
+    // generate). Treat it like an unusable month and move on — but stop after
+    // MAX_GENERIC_ERRORS in a row, since then the service itself is down.
+    // That banner names no month, so close it before each attempt or a stale
+    // one would be read as a fresh failure.
+    const MAX_GENERIC_ERRORS = 3;
+    let genericErrorsInARow = 0;
+    const genericError = this.page.locator('p', { hasText: /Unsuccessful generation of reference\. An error was encountered/i }).first();
+    const dismissGenericError = async () => {
+      if (!(await genericError.isVisible().catch(() => false))) return;
+      await genericError.locator('xpath=..').getByText('×', { exact: true }).click().catch(() => {});
+      await genericError.waitFor({ state: 'hidden', timeout: 3_000 }).catch(async () => {
+        // Close button didn't take — drop the banner so it can't be re-read.
+        await genericError.evaluate((el) => el.parentElement?.remove()).catch(() => {});
+      });
+    };
+
     for (let year = opts.startYear; year <= opts.endYear; year++) {
       for (let m = 0; m < 12; m++) {
         await this.pickSssMonth(this.sssGenStartDateInput, m, year);
         await this.pickSssMonth(this.sssGenEndDateInput, m, year);
+        await dismissGenericError();
         await this.sssGenerateReferenceSubmit.click();
 
         // Match on the message TEXT, not a generic .alert locator — the page
@@ -552,16 +634,29 @@ export class PaymentConsolePage {
           .getByText(new RegExp(`Applicable month ${mmyyyy} is already paid`, 'i'))
           .first();
 
-        let outcome: 'success' | 'paid' | 'unknown' = 'unknown';
+        let outcome: 'success' | 'paid' | 'error' | 'unknown' = 'unknown';
         const deadline = Date.now() + 20_000;
         while (Date.now() < deadline) {
           if (await success.isVisible().catch(() => false)) { outcome = 'success'; break; }
           if (await paidThisMonth.isVisible().catch(() => false)) { outcome = 'paid'; break; }
+          if (await genericError.isVisible().catch(() => false)) { outcome = 'error'; break; }
           await this.page.waitForTimeout(250);
         }
 
         if (outcome === 'paid') {
+          genericErrorsInARow = 0;
           console.log(`[PaymentConsolePage] Generate PRN ${label}: already paid, trying next month`);
+          continue;
+        }
+        if (outcome === 'error') {
+          genericErrorsInARow++;
+          if (genericErrorsInARow >= MAX_GENERIC_ERRORS) {
+            throw new Error(
+              `[PaymentConsolePage] Generate PRN failed with "An error was encountered!" for ${MAX_GENERIC_ERRORS} months in a row ` +
+              `(last: ${label}, SS ${opts.ssNumber}) — likely an SSS PRN generation issue, not test data.`,
+            );
+          }
+          console.log(`[PaymentConsolePage] Generate PRN ${label}: SSS error ("An error was encountered!"), trying next month`);
           continue;
         }
         if (outcome === 'success') {
@@ -615,7 +710,7 @@ export class PaymentConsolePage {
     await expect(
       this.page.getByText(expectedMessage).first(),
       `SSS rejection modal should show: ${expectedMessage}`,
-    ).toBeVisible({ timeout: 30_000 });
+    ).toBeVisible({ timeout: 45_000 }); // SSS can take 30s+ under parallel load
     await expect(
       this.page.getByRole('button', { name: 'Try Again' }),
       'Rejection modal should offer Try Again',
@@ -647,6 +742,16 @@ export class PaymentConsolePage {
     await this.confirmPaymentButton.click();
     await this.page.locator('#myModal').waitFor({ state: 'visible' });
     console.log('[PaymentConsolePage] Pay Now clicked (SSS form)');
+  }
+
+  // SSS - Employer has no amount field — the bill amount comes from the PRN,
+  // so read it off the Payment Summary (e.g. "88428.79").
+  async getSummaryBillAmount(): Promise<string> {
+    await this.paymentSummaryModalBody.waitFor({ state: 'visible' });
+    const text = await this.paymentSummaryModalBody.innerText();
+    const match = text.match(/Bill Amount\s*([\d,]+\.\d{2})/);
+    if (!match) throw new Error(`Bill Amount not found in Payment Summary: ${text}`);
+    return match[1];
   }
 
   // Verifies the Payment Summary modal echoes back what was actually typed

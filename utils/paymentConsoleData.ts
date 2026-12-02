@@ -206,6 +206,49 @@ export const sssIndividualNegativePrns = {
   wrongMemberType: 'IH200001227510', // "Invalid PRN. Use a PRN generated for an SSS individual member."
 };
 
+// SSS - Employer PRNs from QA (2026-10-19; 33239/33242/33255/33310 + HI..28383 already paid, 33268 paid by our e2e). The bill amount is fixed by the
+// PRN (no amount field). The e2e pays the first one SSS doesn't reject, so
+// each paid run uses one up; refill this list when they run out.
+export const sssEmployerPrnPool = [
+  '5I26U000033284', '5I26U000033297', '5I26U000033307', '5I26U000033323',
+  'HI26U000028325', 'HI26U000028338', 'HI26U000028341', 'HI26U000028354', 'HI26U000028367',
+  'HI26U000028370', 'HI26U000028396', 'HI26U000028406', 'HI26U000028419',
+];
+
+// Messages confirmed live 2026-10-19.
+export const sssEmployerNegativePrns = {
+  alreadyPaid: '5I26U000033239',     // "PRN is already paid."
+  noData: '5I26U000099999',          // "No data found for the provided PRN."
+  invalidFormat: '5I26U00003323!',   // "Invalid PRN format."
+  invalidSpacing: '5I26 U000 033239',// "Invalid PRN format." (internal spaces)
+  tooShort: '5I26U00003',            // "Unable to validate the PRN. Please try again."
+  wrongMemberType: 'OJ260000097699', // Individual PRN -> "Invalid PRN. Use a PRN generated for an SSS employer."
+};
+
+// SSS - Loans PRNs from QA (2026-10-19). Bill amount is fixed by the PRN.
+// RG..420171 and IG..370692 were already paid; IF..363089 (23509.79) and
+// IF..363092 (44513.02) were paid by our e2e. IF group first. Each paid e2e run uses one; paid ones are skipped.
+export const sssLoansPrnPool = [
+  'IF260001363128',
+  'IF260001363131', 'IF260001363144', 'IF260001363157', 'IF260001363160', 'IF260001363173',
+  'IH26E005201406', 'IH26E005201418', 'IH26E005201421', 'IH26E005201433', 'IH26E005201445',
+  'IH26E005201457', 'IH26E005201460', 'IH26E005201472', 'IH26E005201484', 'IH26E005201496',
+  'RG260001420184', 'RG260001420197', 'RG260001420207', 'RG260001420210', 'RG260001420223',
+  'RG260001420236', 'RG260001420249', 'RG260001420252', 'RG260001420265',
+  'IG26H001370708', 'IG26H001370711', 'IG26H001370723', 'IG26H001370735', 'IG26H001370747',
+  'IG26H001370750', 'IG26H001370762', 'IG26H001370774', 'IG26H001370786',
+];
+
+// Messages confirmed live 2026-10-19.
+export const sssLoansNegativePrns = {
+  alreadyPaid: 'RG260001420171',     // "PRN is already paid."
+  noData: 'RG260009999999',          // "No data found for the provided PRN."
+  invalidFormat: 'RG26000142017!',   // "Invalid PRN format."
+  invalidSpacing: 'RG26 0001 4201',  // "Invalid PRN format." (internal spaces)
+  tooShort: 'RG26000142',            // "Unable to validate the PRN. Please try again."
+  wrongMemberType: '5I26U000033239', // Employer PRN -> "Invalid PRN. Use a PRN generated for an SSS loan."
+};
+
 export const sssBillers: Record<string, BillerConfig> = {
   individual: {
     name: 'SSS - Individual',
@@ -216,6 +259,12 @@ export const sssBillers: Record<string, BillerConfig> = {
   },
   employer: {
     name: 'SSS - Employer',
+    processor: 'SSS',
+    accountNumbers: [],
+    addOnFee: 0,
+  },
+  loans: {
+    name: 'SSS - Loans',
     processor: 'SSS',
     accountNumbers: [],
     addOnFee: 0,

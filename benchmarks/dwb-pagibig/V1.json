@@ -1,0 +1,296 @@
+{
+  "label": "V1",
+  "url": "https://test-pay.billeroo.com/a14324ff-f4f3-4edc-88d9-2700e6747c00/payment",
+  "updatedAt": "2026-10-16T08:46:21.423Z",
+  "runsAveraged": 4,
+  "runsExcluded": 0,
+  "summary": {
+    "openPaymentPage": {
+      "total": {
+        "avg": 1656,
+        "median": 1643,
+        "min": 1212,
+        "max": 2513
+      },
+      "server": {
+        "avg": 381,
+        "median": 390,
+        "min": 367,
+        "max": 393
+      }
+    },
+    "formToSummary": {
+      "total": {
+        "avg": 2601,
+        "median": 2628,
+        "min": 2542,
+        "max": 2642
+      },
+      "server": {
+        "avg": 2204,
+        "median": 2240,
+        "min": 2144,
+        "max": 2241
+      }
+    },
+    "openConsent": {
+      "total": {
+        "avg": 194,
+        "median": 195,
+        "min": 184,
+        "max": 204
+      },
+      "server": null
+    },
+    "consentToTlpe": {
+      "total": {
+        "avg": 2930,
+        "median": 3020,
+        "min": 2724,
+        "max": 3235
+      },
+      "server": {
+        "avg": 217,
+        "median": 207,
+        "min": 101,
+        "max": 361
+      }
+    },
+    "tlpeToConfirmPayment": {
+      "total": {
+        "avg": 1974,
+        "median": 2107,
+        "min": 1664,
+        "max": 2122
+      },
+      "server": {
+        "avg": 134,
+        "median": 128,
+        "min": 99,
+        "max": 179
+      }
+    },
+    "payTo3ds": {
+      "total": {
+        "avg": 3142,
+        "median": 3274,
+        "min": 2432,
+        "max": 3617
+      },
+      "server": {
+        "avg": 672,
+        "median": 806,
+        "min": 297,
+        "max": 834
+      }
+    },
+    "threeDsToResult": {
+      "total": {
+        "avg": 10256,
+        "median": 10302,
+        "min": 9903,
+        "max": 10878
+      },
+      "server": {
+        "avg": 130,
+        "median": 143,
+        "min": 95,
+        "max": 166
+      }
+    },
+    "resultToReceipt": {
+      "total": {
+        "avg": 320,
+        "median": 284,
+        "min": 260,
+        "max": 473
+      },
+      "server": {
+        "avg": 116,
+        "median": 118,
+        "min": 108,
+        "max": 121
+      }
+    }
+  },
+  "totalFlow": {
+    "avg": 23073,
+    "median": 23637,
+    "min": 21300,
+    "max": 23761
+  },
+  "rawRuns": [
+    {
+      "label": "V1",
+      "url": "https://test-pay.billeroo.com/a14324ff-f4f3-4edc-88d9-2700e6747c00/payment",
+      "measuredAt": "2026-10-16T08:46:21.423Z",
+      "amount": "18.69",
+      "transactionReference": "261016084451MDX5530",
+      "postingStatus": "Payment has been posted successfully",
+      "steps": {
+        "openPaymentPage": {
+          "totalMs": 2513,
+          "serverMs": 393
+        },
+        "formToSummary": {
+          "totalMs": 2628,
+          "serverMs": 2241
+        },
+        "openConsent": {
+          "totalMs": 195,
+          "serverMs": null
+        },
+        "consentToTlpe": {
+          "totalMs": 2724,
+          "serverMs": 361
+        },
+        "tlpeToConfirmPayment": {
+          "totalMs": 2107,
+          "serverMs": 128
+        },
+        "payTo3ds": {
+          "totalMs": 3246,
+          "serverMs": 806
+        },
+        "threeDsToResult": {
+          "totalMs": 9940,
+          "serverMs": 115
+        },
+        "resultToReceipt": {
+          "totalMs": 284,
+          "serverMs": 118
+        }
+      },
+      "postingFailedAttempts": []
+    },
+    {
+      "label": "V1",
+      "url": "https://test-pay.billeroo.com/a14324ff-f4f3-4edc-88d9-2700e6747c00/payment",
+      "measuredAt": "2026-10-16T08:46:21.423Z",
+      "amount": "18.57",
+      "transactionReference": "261016084515LNO9044",
+      "postingStatus": "Payment has been posted successfully",
+      "steps": {
+        "openPaymentPage": {
+          "totalMs": 1643,
+          "serverMs": 390
+        },
+        "formToSummary": {
+          "totalMs": 2593,
+          "serverMs": 2192
+        },
+        "openConsent": {
+          "totalMs": 204,
+          "serverMs": null
+        },
+        "consentToTlpe": {
+          "totalMs": 3020,
+          "serverMs": 199
+        },
+        "tlpeToConfirmPayment": {
+          "totalMs": 2122,
+          "serverMs": 99
+        },
+        "payTo3ds": {
+          "totalMs": 3617,
+          "serverMs": 297
+        },
+        "threeDsToResult": {
+          "totalMs": 10302,
+          "serverMs": 95
+        },
+        "resultToReceipt": {
+          "totalMs": 260,
+          "serverMs": 108
+        }
+      },
+      "postingFailedAttempts": []
+    },
+    {
+      "label": "V1",
+      "url": "https://test-pay.billeroo.com/a14324ff-f4f3-4edc-88d9-2700e6747c00/payment",
+      "measuredAt": "2026-10-16T08:46:21.423Z",
+      "amount": "15.12",
+      "transactionReference": "261016084540EDL3387",
+      "postingStatus": "Payment has been posted successfully",
+      "steps": {
+        "openPaymentPage": {
+          "totalMs": 1256,
+          "serverMs": 367
+        },
+        "formToSummary": {
+          "totalMs": 2642,
+          "serverMs": 2240
+        },
+        "openConsent": {
+          "totalMs": 191,
+          "serverMs": null
+        },
+        "consentToTlpe": {
+          "totalMs": 2739,
+          "serverMs": 207
+        },
+        "tlpeToConfirmPayment": {
+          "totalMs": 1664,
+          "serverMs": 179
+        },
+        "payTo3ds": {
+          "totalMs": 2432,
+          "serverMs": 749
+        },
+        "threeDsToResult": {
+          "totalMs": 9903,
+          "serverMs": 143
+        },
+        "resultToReceipt": {
+          "totalMs": 473,
+          "serverMs": 121
+        }
+      },
+      "postingFailedAttempts": []
+    },
+    {
+      "label": "V1",
+      "url": "https://test-pay.billeroo.com/a14324ff-f4f3-4edc-88d9-2700e6747c00/payment",
+      "measuredAt": "2026-10-16T08:46:21.423Z",
+      "amount": "16.45",
+      "transactionReference": "261016084605DIV2059",
+      "postingStatus": "Payment has been posted successfully",
+      "steps": {
+        "openPaymentPage": {
+          "totalMs": 1212,
+          "serverMs": 372
+        },
+        "formToSummary": {
+          "totalMs": 2542,
+          "serverMs": 2144
+        },
+        "openConsent": {
+          "totalMs": 184,
+          "serverMs": null
+        },
+        "consentToTlpe": {
+          "totalMs": 3235,
+          "serverMs": 101
+        },
+        "tlpeToConfirmPayment": {
+          "totalMs": 2004,
+          "serverMs": 128
+        },
+        "payTo3ds": {
+          "totalMs": 3274,
+          "serverMs": 834
+        },
+        "threeDsToResult": {
+          "totalMs": 10878,
+          "serverMs": 166
+        },
+        "resultToReceipt": {
+          "totalMs": 263,
+          "serverMs": 116
+        }
+      },
+      "postingFailedAttempts": []
+    }
+  ]
+}

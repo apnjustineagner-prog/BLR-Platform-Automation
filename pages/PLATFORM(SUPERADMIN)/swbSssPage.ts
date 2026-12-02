@@ -180,4 +180,69 @@ export class SwbSssPage {
     await this.receiptStatusBanner.waitFor({ state: 'visible', timeout: 60_000 });
     return (await this.receiptStatusBanner.innerText()).trim();
   }
+
+  // Opens an existing receipt by URL (it is public + reopenable, so a paid
+  // transaction can be re-checked on any viewport without paying again).
+  async openReceipt(receiptUrl: string) {
+    await this.page.goto(receiptUrl, { waitUntil: 'domcontentloaded' });
+    await this.receiptStatusBanner.waitFor({ state: 'visible', timeout: 60_000 });
+    await this.dismissStartupModals();
+  }
+
+  // A receipt row uses the same markup as the Checkout Summary:
+  //   <div class="row form_detail"><b>Label:</b> ... <span>value</span></div>
+  receiptRow(label: string): Locator {
+    const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return this.page
+      .locator('.form_detail')
+      .filter({ has: this.page.locator('b', { hasText: new RegExp(`^\\s*${escaped}\\s*:`) }) });
+  }
+
+  receiptLabel(label: string): Locator {
+    return this.receiptRow(label).locator('b');
+  }
+
+  receiptValue(label: string): Locator {
+    return this.receiptRow(label).locator('span');
+  }
+
+  // The row's label + value are both on screen, readable and intact on the
+  // CURRENT viewport: inside the viewport horizontally, not clipped/truncated,
+  // not overlapping each other, and the page does not scroll sideways.
+  async assertReceiptRowDisplaysCorrectly(label: string) {
+    const labelEl = this.receiptLabel(label);
+    const valueEl = this.receiptValue(label);
+    await expect(labelEl, `"${label}" label should be visible`).toBeVisible();
+    await expect(valueEl, `"${label}" value should be visible`).toBeVisible();
+    await expect(valueEl, `"${label}" value should not be empty`).toHaveText(/\S/);
+    await labelEl.scrollIntoViewIfNeeded();
+
+    const viewport = this.page.viewportSize();
+    expect(viewport, 'viewport size should be known').not.toBeNull();
+    const lb = await labelEl.boundingBox();
+    const vb = await valueEl.boundingBox();
+    expect(lb, 'label should have a layout box').not.toBeNull();
+    expect(vb, 'value should have a layout box').not.toBeNull();
+
+    for (const [name, box] of [['label', lb!], ['value', vb!]] as const) {
+      expect(box.x, `${name} should not start off-screen to the left`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `${name} should not run off-screen to the right`).toBeLessThanOrEqual(viewport!.width);
+    }
+
+    const overlaps =
+      lb!.x < vb!.x + vb!.width && vb!.x < lb!.x + lb!.width &&
+      lb!.y < vb!.y + vb!.height && vb!.y < lb!.y + lb!.height;
+    expect(overlaps, 'label and value should not overlap').toBe(false);
+
+    type Sized = { scrollWidth: number; clientWidth: number };
+    const isClipped = (el: unknown) => (el as Sized).scrollWidth > (el as Sized).clientWidth;
+    expect(await labelEl.evaluate(isClipped), 'label text should not be clipped').toBe(false);
+    expect(await valueEl.evaluate(isClipped), 'value text should not be clipped').toBe(false);
+
+    const overflowsSideways = await this.page.evaluate(() => {
+      const root = (globalThis as unknown as { document: { documentElement: Sized } }).document.documentElement;
+      return root.scrollWidth > root.clientWidth;
+    });
+    expect(overflowsSideways, 'page should not scroll horizontally').toBe(false);
+  }
 }

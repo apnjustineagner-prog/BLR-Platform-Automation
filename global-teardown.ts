@@ -6,7 +6,8 @@
 //
 // PURPOSE:
 //   Runs ONCE after all test workers finish
-//   Deletes the session file for security
+//   Locally the session file is KEPT so the next run reuses it (auth.setup
+//   checks it's still valid first). In CI it's deleted for security.
 //
 // RUNS:
 //   Automatically after all tests complete
@@ -18,14 +19,14 @@ import fs from 'fs';
 import path from 'path';
 import { activeAccount } from './utils/accounts';
 
-// Delete the session file for the account this run used (TEST_ACCOUNT).
+// Session file for the account this run used (TEST_ACCOUNT).
 const STORAGE_FILE = path.resolve(process.cwd(), activeAccount().storageStateFile);
 
 async function globalTeardown() {
-  // KEEP_SESSION=1 preserves storageState.json so it can be reused by
-  // `npx playwright codegen --load-storage=storageState.json <url>`
-  if (process.env.KEEP_SESSION === '1') {
-    console.log('[global-teardown] KEEP_SESSION=1 — storageState.json kept.');
+  // Kept locally so the next run (and `npx playwright codegen
+  // --load-storage=storageState.json <url>`) can reuse it.
+  if (!process.env.CI) {
+    console.log('[global-teardown] Session kept for reuse (set FRESH_LOGIN=1 to force a new login).');
     return;
   }
   if (fs.existsSync(STORAGE_FILE)) {

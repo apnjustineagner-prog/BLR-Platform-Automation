@@ -15,7 +15,8 @@
 //
 // ==============================================================================
 
-import { test as setup } from '@playwright/test';
+import { test as setup, type Browser } from '@playwright/test';
+import fs from 'fs';
 import path from 'path';
 import { BlrLoginPage } from '../pages/blrAccountOnboardingPage/blrLoginPage';
 import { cleanBillerooEmails } from '../utils/cleanInbox';
@@ -57,7 +58,25 @@ async function assertEnvReachable(url: string, timeoutMs = 15_000): Promise<void
   }
 }
 
-setup('authenticate', async ({ page }, testInfo) => {
+// Reuses a saved session if it still opens the dashboard (not bounced to
+// /login) — skips the ~20-50s OTP login on most local runs. CI and
+// FRESH_LOGIN=1 always log in fresh.
+async function savedSessionIsValid(browser: Browser, storageFile: string): Promise<boolean> {
+  if (process.env.CI || process.env.FRESH_LOGIN === '1' || !fs.existsSync(storageFile)) return false;
+  const context = await browser.newContext({ storageState: storageFile });
+  try {
+    const page = await context.newPage();
+    await page.goto(new URL('/dashboard', urls.TEST_URL).toString(), { waitUntil: 'domcontentloaded' });
+    await page.getByRole('link', { name: /payment console/i }).first().waitFor({ state: 'visible', timeout: 15_000 });
+    return !new URL(page.url()).pathname.startsWith('/login');
+  } catch {
+    return false;
+  } finally {
+    await context.close();
+  }
+}
+
+setup('authenticate', async ({ page, browser }, testInfo) => {
   // Fail fast if the environment isn't reachable, before the slow login flow.
   await assertEnvReachable(urls.TEST_URL);
 
@@ -69,6 +88,11 @@ setup('authenticate', async ({ page }, testInfo) => {
   const storageFile = path.resolve(process.cwd(), account.storageStateFile);
 
   console.log(`[auth.setup] Authenticating as: ${account.label} (${account.username})`);
+
+  if (await savedSessionIsValid(browser, storageFile)) {
+    console.log(`[auth.setup] Reusing saved session from ${account.storageStateFile} (FRESH_LOGIN=1 to force login)`);
+    return;
+  }
 
   // Clear out Billeroo emails from previous runs before login triggers a new
   // OTP — keeps the inbox from piling up. Best-effort: a cleanup hiccup must

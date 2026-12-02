@@ -7,14 +7,8 @@
 // KEY SETTINGS:
 //   - workers: 2              → run tests in parallel (2 workers)
 //   - maxFailures: 5          → stop after 5 failures (don't waste time on broken builds)
-//   - video: 'off'             → disabled while Qase TestOps storage is full
+//   - video: 'off'             → recording disabled
 //   - screenshot: 'only-on-failure' → take screenshot when test fails
-//
-// QASE REPORTER:
-//   - mode: 'off' by default   → change to 'testops' to send results to Qase
-//   - Set QASEAPI env variable → export QASE_TESTOPS_API_TOKEN=your_api_token
-//   - Update project code      → project: 'TLPE'
-//   - Update run ID            → run: { id: 237 }
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -81,19 +75,6 @@ const NAVIGATION_TIMEOUT_MS = 45_000;
 const EXPECT_TIMEOUT_MS     = 15_000;
 const TEST_TIMEOUT_MS       = 120_000;
 
-function buildRunTitle(): string {
-  const specArg = process.argv.find(arg => arg.endsWith('.spec.ts'));
-  const specName = specArg
-    ? (specArg.split('/').pop() ?? '').replace('.spec.ts', '')
-    : '';
-  const label = specName
-    ? specName.charAt(0).toUpperCase() + specName.slice(1)
-    : '';
-  const now = new Date();
-  const dateStr = now.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
-  return label ? `Automated Run - ${label} ${dateStr}` : `Automated Run ${dateStr}`;
-}
-
 export default defineConfig({
   // Global teardown (login is handled by the 'setup' project — see projects below)
   globalTeardown: './global-teardown.ts',
@@ -127,9 +108,8 @@ export default defineConfig({
     // account's session — see buildAccountProjects below), so it's not set
     // globally here.
 
-    // Video recording off entirely while Qase TestOps storage is full —
-    // re-enable ('retain-on-failure') once space is cleared/upgraded
-    video: 'off',
+    // Video recording on for every run (local evidence; results are not sent to Qase).
+    video: 'on',
 
     // Take a full-page screenshot only when a test fails. fullPage captures
     // the entire scrollable page (not just the viewport) so long views like
@@ -152,21 +132,6 @@ export default defineConfig({
     // Writes a human-readable "why did it fail" summary per run to
     // logs/run-<timestamp>.log and logs/latest-run.log.
     ['./utils/runLogReporter.ts'],
-    ['playwright-qase-reporter', {
-      mode: process.env.QASE_ENABLED === 'true' ? 'testops' : 'off',
-      testops: {
-        api: { token: process.env.QASE_TESTOPS_API_TOKEN },
-        project: 'BLR',
-        // Attachment upload is off while Qase account storage is full (507
-        // "Storage is full" on upload). Results/steps still report; screenshots
-        // won't be pushed. Flip back to true once storage is cleared/upgraded.
-        uploadAttachments: false,
-        run: {
-          title: buildRunTitle(),
-          complete: true,
-        },
-      },
-    }],
   ],
   // One setup-<account> + one chromium-<account> project per account.
   projects: buildAccountProjects(),
