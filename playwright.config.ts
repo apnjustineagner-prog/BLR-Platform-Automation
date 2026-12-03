@@ -54,6 +54,8 @@ function buildAccountProjects(): Project[] {
     projects.push({
       name: browserName,
       dependencies: [setupName],
+      // API specs run in the separate "api" project (no login, no browser).
+      testIgnore: /tests[\\/]api[\\/]/,
       use: {
         browserName: 'chromium',
         viewport: VIEWPORT,
@@ -71,7 +73,7 @@ function buildAccountProjects(): Project[] {
 // Centralized here so the next bump is a one-line change, not a hunt
 // through `use`/top-level config for scattered magic numbers.
 const ACTION_TIMEOUT_MS     = 45_000;
-const NAVIGATION_TIMEOUT_MS = 45_000;   
+const NAVIGATION_TIMEOUT_MS = 45_000;
 const EXPECT_TIMEOUT_MS     = 15_000;
 const TEST_TIMEOUT_MS       = 120_000;
 
@@ -134,7 +136,19 @@ export default defineConfig({
     ['./utils/runLogReporter.ts'],
   ],
   // One setup-<account> + one chromium-<account> project per account.
-  projects: buildAccountProjects(),
+  projects: [
+    ...buildAccountProjects(),
+    // Billeroo Integration API (test-api.billeroo.com) — request-only, no
+    // login/storageState. Auth comes from BILLEROO_API_AUTH in .env.
+    // Run: npx playwright test --project=api
+    {
+      name: 'api',
+      testDir: './tests/api',
+      testMatch: /\.api\.spec\.ts$/,
+      retries: 0,
+      use: { video: 'off', screenshot: 'off' },
+    },
+  ],
   // Run a single account:   npx playwright test --project=chromium-mainMerchant
   // Run the admin account:  npx playwright test --project=chromium-admin
   // Run one spec, one acct: npx playwright test "tests/platform/Payment Console/ECPay/manila-water-company.spec.ts" --project=chromium-admin
