@@ -7,11 +7,14 @@
 // TESTS (serial, one PRN per run):
 //   1. Generate PRN               POST /generate (OFW, scan months until unpaid)
 //   2. Validate PRN               POST /v2/validate -> transactionReference
-//   3. Pay                        POST /pay?passThrough=true -> OK.00.05 Payment Posted
+//   3. Pay                        POST /v2/pay?passThrough=true -> OK.00.05 Payment Posted
 //   4. Status                     POST /status -> Post Payment Successful
 //   5. Transaction details        GET /transaction/details/{ref} matches the payment
 //   6. Validate again             -> "PRN is already paid."
 //   7. Wallet unchanged           passThrough does not debit /wallet/balance
+//
+// V2 only: /v2/validate and /v2/pay (/generate, /status and
+// /transaction/details have no v2 version).
 //
 // Pays a freshly generated PRN — never the limited PRN pools. Like the SSS
 // Payment Console spec, SSS does not deduct the wallet, so this runs in
@@ -23,7 +26,7 @@
 // Run: npx playwright test --project=api tests/api/Biller/SSS/sss-individual-pay.api.spec.ts
 //
 // ==============================================================================
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../../../utils/apiTest';
 import type { PayRequest, PayResult } from '../../../../utils/billerooApi';
 import { SSS_INDIVIDUAL_PAY as PAY } from '../../../../utils/sssApiData';
 import {
@@ -95,7 +98,7 @@ test.describe('API — SSS — Individual — Generate, Validate and Pay e2e', (
     );
     expect(status).toBe(200);
 
-    // Recorded under "SSS" because /pay only accepts the plain SSS biller code.
+    // Recorded under "SSS" because pay only accepts the plain SSS biller code.
     expect(body.transaction).toEqual({
       billerCode: 'SSS',
       billerName: 'SSS',

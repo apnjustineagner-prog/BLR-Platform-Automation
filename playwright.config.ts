@@ -146,7 +146,8 @@ export default defineConfig({
       testDir: './tests/api',
       testMatch: /\.api\.spec\.ts$/,
       retries: 0,
-      use: { video: 'off', screenshot: 'off' },
+      // No app page — utils/apiTest.ts screenshots each test's request/response instead.
+      use: { video: 'off', screenshot: 'off', headless: true },
     },
   ],
   // Run a single account:   npx playwright test --project=chromium-mainMerchant

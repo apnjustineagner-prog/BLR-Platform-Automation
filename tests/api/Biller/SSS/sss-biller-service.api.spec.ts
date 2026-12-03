@@ -4,12 +4,15 @@
 //   SSS - Individual (SSSI), SSS - Employer (SSSE), SSS - Loans (SSSL)
 // https://test-api.billeroo.com/swagger-ui.html#/01%20Biller%20Service
 //
+// V2 only: GET /v2/biller, /v2/biller/{code}, /v2/validate/{code}.
+// GET /biller/{code}/generate is kept because PRN generation has no v2 version.
+//
 // Read-only — no PRN is validated, generated or paid, so no SSS test data is used.
-// Each test gets a fresh biller code from GET /biller, because codes expire
+// Each test gets a fresh biller code from GET /v2/biller, because codes expire
 // 30 min after they're issued.
 //
 // Run: npx playwright test --project=api tests/api/Biller/SSS
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../../../utils/apiTest';
 import { BillerooApi, decodeBillerCode, type ApiEnvelope } from '../../../../utils/billerooApi';
 import {
   SSS_BILLERS,
@@ -20,8 +23,10 @@ import {
 
 type Requirements = { fields?: unknown[]; notes?: unknown[] };
 
+const V2 = 'v2' as const;
+
 async function freshCode(api: BillerooApi, name: string, expirable = true): Promise<string> {
-  return (await api.findBiller(name, { category: 'GOVERNMENT', expirable })).code;
+  return (await api.findBiller(name, { category: 'GOVERNMENT', expirable }, V2)).code;
 }
 
 async function getOk<T>(
@@ -40,15 +45,15 @@ for (const key of Object.keys(SSS_BILLERS) as SssBillerKey[]) {
   const e = SSS_BILLERS[key];
 
   test.describe(`${e.name} — Biller Service`, () => {
-    test('GET /biller lists it under Government with a valid code', async ({ request }) => {
+    test('GET /v2/biller lists it under Government with a valid code', async ({ request }) => {
       const api = new BillerooApi(request);
       const [all, government] = await Promise.all([
-        api.getBillers(),
-        api.getBillers({ category: e.categoryCode }),
+        api.getBillers({}, V2),
+        api.getBillers({ category: e.categoryCode }, V2),
       ]);
 
       const b = all.data.find((x) => x.value === e.name);
-      expect(b, `${e.name} in GET /biller`).toBeDefined();
+      expect(b, `${e.name} in GET /v2/biller`).toBeDefined();
       expect(b!.categoryName).toBe(e.categoryName);
       expect(
         government.data.map((x) => x.value),
@@ -61,21 +66,15 @@ for (const key of Object.keys(SSS_BILLERS) as SssBillerKey[]) {
       expect(claims.exp! - claims.iat, 'code lifetime (s)').toBe(1800);
     });
 
-    test('GET /biller?detailed=true includes the payment requirements', async ({ request }) => {
+    test('GET /v2/biller?detailed=true has no inline requirements', async ({ request }) => {
       const api = new BillerooApi(request);
-      const b = await api.findBiller(e.name, { detailed: true });
+      const b = await api.findBiller(e.name, { detailed: true }, V2);
       // SSS billers come from a separate processor and carry no inline requirements
-      // in the list — they are only returned by GET /biller/{code}.
+      // in the list — they are only returned by GET /v2/biller/{code}.
       expect(b.fields, 'inline fields').toBeUndefined();
     });
 
-    test('GET /biller/{code} returns the payment requirements', async ({ request }) => {
-      const api = new BillerooApi(request);
-      const code = await freshCode(api, e.name);
-      expect(await getOk(api, `/biller/${code}`)).toEqual(sssBillerRequirements(e));
-    });
-
-    test('GET /v2/biller/{code} returns the same requirements as v1', async ({ request }) => {
+    test('GET /v2/biller/{code} returns the payment requirements', async ({ request }) => {
       const api = new BillerooApi(request);
       const code = await freshCode(api, e.name);
       expect(await getOk(api, `/v2/biller/${code}`)).toEqual(sssBillerRequirements(e));
@@ -104,29 +103,8 @@ for (const key of Object.keys(SSS_BILLERS) as SssBillerKey[]) {
       const api = new BillerooApi(request);
       const code = await freshCode(api, e.name, false);
       expect(decodeBillerCode(code).exp, 'no exp claim').toBeUndefined();
-      expect(await getOk(api, `/biller/${code}`)).toEqual(sssBillerRequirements(e));
+      expect(await getOk(api, `/v2/biller/${code}`)).toEqual(sssBillerRequirements(e));
       expect(await getOk(api, `/v2/validate/${code}`)).toEqual(sssValidateRequirements(e));
-    });
-
-    test('v1-only endpoints return empty data for this biller', async ({ request }) => {
-      // Behaviour as of 2026-12-03. Only the plain "SSS" biller answers these;
-      // for SSSI/SSSE/SSSL use /v2/biller and /v2/validate instead.
-      const api = new BillerooApi(request);
-      const code = await freshCode(api, e.name);
-      expect(await getOk(api, `/biller/${code}/v2`), '/biller/{code}/v2').toEqual({});
-      expect(await getOk(api, `/validate/${code}`), '/validate/{code}').toEqual({});
-      expect(await getOk(api, `/biller/${code}/post`), '/biller/{code}/post').toEqual({});
-      expect(
-        await getOk(api, `/biller/${code}/reference`, { customerReference: '0000000000' }),
-        '/biller/{code}/reference'
-      ).toEqual([]);
-    });
-
-    test('GET /biller/{code}/update is not available (404)', async ({ request }) => {
-      const api = new BillerooApi(request);
-      const code = await freshCode(api, e.name);
-      const { status } = await api.get(`/biller/${code}/update`);
-      expect(status).toBe(404);
     });
 
     test('biller logo (imageUrl) loads', async ({ request }) => {
@@ -137,7 +115,7 @@ for (const key of Object.keys(SSS_BILLERS) as SssBillerKey[]) {
         'SSS imageUrl is "https://dzv00tuelpzbp.cloudfront.net/static/img/" -> 403 (seen 2026-12-03)'
       );
       const api = new BillerooApi(request);
-      const b = await api.findBiller(e.name, { category: 'GOVERNMENT' });
+      const b = await api.findBiller(e.name, { category: 'GOVERNMENT' }, V2);
       const r = await request.get(b.imageUrl);
       expect(r.status(), b.imageUrl).toBe(200);
       expect(r.headers()['content-type']).toMatch(/^image\//);
@@ -146,7 +124,7 @@ for (const key of Object.keys(SSS_BILLERS) as SssBillerKey[]) {
 }
 
 test.describe('SSS Biller Service — invalid codes and auth', () => {
-  const PATHS = ['/biller/{code}', '/v2/biller/{code}', '/v2/validate/{code}'];
+  const PATHS = ['/v2/biller/{code}', '/v2/validate/{code}'];
 
   // Builds codes the server must reject from a real SSS - Individual code.
   function badCodes(real: string): Record<string, string> {

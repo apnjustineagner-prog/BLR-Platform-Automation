@@ -8,10 +8,13 @@
 // Individual flow, built on the generic BillerooApi client. Specs call its
 // methods, never raw endpoints.
 //
-//   GET  /biller                 -> fresh biller codes (JWT, expire in 30 min)
-//   POST /generate               -> PRN            (SSS - Individual code)
-//   POST /v2/validate            -> validation ref (SSS - Individual code)
-//   POST /pay?passThrough=true   -> payment        (plain "SSS" code!)
+// V2 ONLY: every endpoint that has a v2 version is called on v2. /generate,
+// /status and /transaction/details have no v2 version.
+//
+//   GET  /v2/biller                 -> fresh biller codes (JWT, expire in 30 min)
+//   POST /generate                  -> PRN            (SSS - Individual code)
+//   POST /v2/validate               -> validation ref (SSS - Individual code)
+//   POST /v2/pay?passThrough=true   -> payment        (plain "SSS" code!)
 //   POST /status, GET /transaction/details/{ref}
 //
 // GENERATE fields (GET /biller/{code}/generate):
@@ -28,6 +31,7 @@
 import { APIRequestContext } from '@playwright/test';
 import {
   BillerooApi,
+  type ApiVersion,
   randomReference,
   toFields,
   utcPaymentDate,
@@ -38,6 +42,9 @@ import { sssIndividualGeneratePrn } from '../../utils/paymentConsoleData';
 import { SSS_BILLERS, SSS_INDIVIDUAL_PAY, SSS_PAY_BILLER_NAME } from '../../utils/sssApiData';
 
 export const OFW_MEMBER_TYPE = '5';
+
+// The SSS API suite covers V2 only.
+export const SSS_API_VERSION: ApiVersion = 'v2';
 
 // WHEN A PRN IS PAID, SSS CANCELS EVERY OTHER UNPAID PRN FOR THE SAME
 // SS NUMBER + MONTH, and that month is closed for good (confirmed 2026-12-03).
@@ -78,13 +85,20 @@ export class SssIndividualApi {
 
   // SSS - Individual code: used for generate and validate.
   async billerCode(): Promise<string> {
-    return (await this.api.findBiller(SSS_BILLERS.individual.name, { category: 'GOVERNMENT' }))
-      .code;
+    return (
+      await this.api.findBiller(
+        SSS_BILLERS.individual.name,
+        { category: 'GOVERNMENT' },
+        SSS_API_VERSION
+      )
+    ).code;
   }
 
   // Plain "SSS" code: the only code /pay accepts for an Individual PRN.
   async payBillerCode(): Promise<string> {
-    return (await this.api.findBiller(SSS_PAY_BILLER_NAME, { category: 'GOVERNMENT' })).code;
+    return (
+      await this.api.findBiller(SSS_PAY_BILLER_NAME, { category: 'GOVERNMENT' }, SSS_API_VERSION)
+    ).code;
   }
 
   // ── generate ──────────────────────────────────────────────────────────────
@@ -134,15 +148,18 @@ export class SssIndividualApi {
   async validate(
     prn: string,
     amount: string,
-    countryCode: string = SSS_INDIVIDUAL_PAY.countryCode,
-    version: 'v1' | 'v2' = 'v2'
+    countryCode: string = SSS_INDIVIDUAL_PAY.countryCode
   ) {
-    return this.api.validate(await this.billerCode(), toFields(prn, amount, countryCode), version);
+    return this.api.validate(
+      await this.billerCode(),
+      toFields(prn, amount, countryCode),
+      SSS_API_VERSION
+    );
   }
 
   // Raw fields, for blank/missing-field cases.
   async validateFields(fields: FieldValue[]) {
-    return this.api.validate(await this.billerCode(), fields);
+    return this.api.validate(await this.billerCode(), fields, SSS_API_VERSION);
   }
 
   // ── pay ───────────────────────────────────────────────────────────────────
@@ -171,7 +188,7 @@ export class SssIndividualApi {
   }
 
   async pay(req: PayRequest) {
-    return this.api.pay(req, true);
+    return this.api.pay(req, true, SSS_API_VERSION);
   }
 
   async status(reference: string) {

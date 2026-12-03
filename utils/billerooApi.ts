@@ -152,6 +152,8 @@ export function randomReference(length = 30): string {
   return Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
 }
 
+export type ApiVersion = 'v1' | 'v2';
+
 export type GetBillersParams = {
   detailed?: boolean;
   expirable?: boolean;
@@ -166,6 +168,24 @@ export function decodeBillerCode(code: string): BillerCodeClaims {
   return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
 }
 
+// ── call recorder (evidence) ────────────────────────────────────────────────
+// Every request made through BillerooApi is appended here. The api test
+// fixture (utils/apiTest.ts) renders a test's calls as a screenshot and then
+// clears the log. The Authorization value is never recorded.
+export type ApiCall = {
+  method: 'GET' | 'POST';
+  path: string;
+  query: Record<string, string>;
+  requestBody?: unknown;
+  authorized: boolean;
+  status: number;
+  responseBody: unknown;
+  durationMs: number;
+  at: string;
+};
+
+export const apiCallLog: ApiCall[] = [];
+
 export class BillerooApi {
   constructor(
     private readonly request: APIRequestContext,
@@ -179,25 +199,65 @@ export class BillerooApi {
     return h;
   }
 
+  // Single exit point for HTTP: sends the request and records it in apiCallLog.
+  private async send(
+    method: 'GET' | 'POST',
+    path: string,
+    query: Record<string, string> = {},
+    data?: unknown
+  ): Promise<APIResponse> {
+    const started = Date.now();
+    const url = `${BILLEROO_API_BASE}${path}`;
+    const r =
+      method === 'GET'
+        ? await this.request.get(url, { headers: this.headers(), params: query })
+        : await this.request.post(url, {
+            headers: { ...this.headers(), 'Content-Type': 'application/json' },
+            data,
+            params: query,
+          });
+    const text = await r.text().catch(() => '');
+    let responseBody: unknown = text;
+    try {
+      responseBody = JSON.parse(text);
+    } catch {
+      // non-JSON (e.g. the HTML 404 page) — keep the text
+    }
+    apiCallLog.push({
+      method,
+      path,
+      query,
+      requestBody: data,
+      authorized: this.auth !== null,
+      status: r.status(),
+      responseBody,
+      durationMs: Date.now() - started,
+      at: new Date(started).toISOString(),
+    });
+    return r;
+  }
+
   // GET /biller — raw response, for status/error assertions.
+  // GET /biller (v1) or /v2/biller — same query params and response shape.
   async getBillersRaw(
-    params: GetBillersParams | Record<string, string> = {}
+    params: GetBillersParams | Record<string, string> = {},
+    version: ApiVersion = 'v1'
   ): Promise<APIResponse> {
     const query: Record<string, string> = {};
     for (const [k, v] of Object.entries(params)) if (v !== undefined) query[k] = String(v);
-    return this.request.get(`${BILLEROO_API_BASE}/biller`, {
-      headers: this.headers(),
-      params: query,
-    });
+    return this.send('GET', `${version === 'v2' ? '/v2' : ''}/biller`, query);
   }
 
   // GET /biller — parsed envelope; throws on non-2xx.
-  async getBillers(params: GetBillersParams = {}): Promise<ApiEnvelope<Biller[]>> {
-    const r = await this.getBillersRaw(params);
+  async getBillers(
+    params: GetBillersParams = {},
+    version: ApiVersion = 'v1'
+  ): Promise<ApiEnvelope<Biller[]>> {
+    const r = await this.getBillersRaw(params, version);
     const body = await r.json().catch(() => ({}));
     if (!r.ok())
       throw new Error(
-        `GET /biller ${JSON.stringify(params)}: HTTP ${r.status()} ${JSON.stringify(body)}`
+        `GET ${version === 'v2' ? '/v2' : ''}/biller ${JSON.stringify(params)}: HTTP ${r.status()} ${JSON.stringify(body)}`
       );
     return body;
   }
@@ -208,19 +268,20 @@ export class BillerooApi {
     path: string,
     params: Record<string, string> = {}
   ): Promise<{ status: number; body: T }> {
-    const r = await this.request.get(`${BILLEROO_API_BASE}${path}`, {
-      headers: this.headers(),
-      params,
-    });
+    const r = await this.send('GET', path, params);
     const body = (await r.json().catch(() => ({}))) as T;
     return { status: r.status(), body };
   }
 
   // Finds one biller by display name in GET /biller (fresh code every call).
-  async findBiller(name: string, params: GetBillersParams = {}): Promise<Biller> {
-    const { data } = await this.getBillers(params);
+  async findBiller(
+    name: string,
+    params: GetBillersParams = {},
+    version: ApiVersion = 'v1'
+  ): Promise<Biller> {
+    const { data } = await this.getBillers(params, version);
     const b = data.find((x) => x.value === name);
-    if (!b) throw new Error(`Biller "${name}" not in GET /biller ${JSON.stringify(params)}`);
+    if (!b) throw new Error(`Biller "${name}" not in GET /biller (${version}) ${JSON.stringify(params)}`);
     return b;
   }
 
@@ -230,11 +291,7 @@ export class BillerooApi {
     data: unknown,
     params: Record<string, string> = {}
   ): Promise<{ status: number; body: T }> {
-    const r = await this.request.post(`${BILLEROO_API_BASE}${path}`, {
-      headers: { ...this.headers(), 'Content-Type': 'application/json' },
-      data,
-      params,
-    });
+    const r = await this.send('POST', path, params, data);
     const body = (await r.json().catch(() => ({}))) as T;
     return { status: r.status(), body };
   }
@@ -247,17 +304,18 @@ export class BillerooApi {
 
   // POST /validate (v1) or /v2/validate — { biller: code, fields: [{field, value}] }.
   // Invalid input -> 422 with data { valid: false, message? | fields: [{field, message}] }.
-  async validate(biller: string, fields: FieldValue[], version: 'v1' | 'v2' = 'v2') {
+  async validate(biller: string, fields: FieldValue[], version: ApiVersion = 'v2') {
     return this.post<ApiEnvelope<ValidateResult> & Partial<ApiError>>(
       version === 'v2' ? '/v2/validate' : '/validate',
       { biller, fields }
     );
   }
 
-  // POST /pay?passThrough=... — see PayRequest. Business failures come back
-  // HTTP 200 with data.statusCode "ER.xx.xx"; success is "OK.00.05".
-  async pay(req: PayRequest, passThrough = true) {
-    return this.post<ApiEnvelope<PayResult> & Partial<ApiError>>('/pay', req, {
+  // POST /pay (v1) or /v2/pay ?passThrough=... — see PayRequest (PayRequestV2
+  // has the same fields). Business failures come back HTTP 200 with
+  // data.statusCode "ER.xx.xx"; success is "OK.00.05".
+  async pay(req: PayRequest, passThrough = true, version: ApiVersion = 'v1') {
+    return this.post<ApiEnvelope<PayResult> & Partial<ApiError>>(version === 'v2' ? '/v2/pay' : '/pay', req, {
       passThrough: String(passThrough),
     });
   }
@@ -279,9 +337,8 @@ export class BillerooApi {
 
   // GET /biller/biller-category
   async getBillerCategories(passThrough = false): Promise<ApiEnvelope<BillerCategory[]>> {
-    const r = await this.request.get(`${BILLEROO_API_BASE}/biller/biller-category`, {
-      headers: this.headers(),
-      params: { passThrough: String(passThrough) },
+    const r = await this.send('GET', '/biller/biller-category', {
+      passThrough: String(passThrough),
     });
     const body = await r.json().catch(() => ({}));
     if (!r.ok())

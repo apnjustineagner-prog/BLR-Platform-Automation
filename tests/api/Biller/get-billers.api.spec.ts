@@ -7,7 +7,7 @@
 // added/removed, so nothing here pins an exact number.
 //
 // Run: npx playwright test --project=api
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../../utils/apiTest';
 import { BillerooApi, Biller, decodeBillerCode } from '../../../utils/billerooApi';
 
 function expectOkEnvelope(body: { status: number; message: string; path: string; data: unknown }) {

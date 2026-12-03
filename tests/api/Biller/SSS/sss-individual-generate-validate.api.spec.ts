@@ -5,11 +5,13 @@
 // ==============================================================================
 //
 // TESTS:
-//   Happy path  Generate OFW PRN, validate on v2 and v1, alpha-3 country code
+//   Happy path  Generate OFW PRN, validate (v2), alpha-3 country code
 //   Negative    Wrong amount, invalid country, blank PRN / no fields, short PRN,
 //               special-character PRN, already paid, cancelled, unknown PRN,
 //               PRN of another SSS biller, generate for a paid month,
 //               generate with a blank field
+//
+// V2 only: validate is POST /v2/validate (/generate has no v2 version).
 //
 // One PRN is generated per run (beforeAll) and reused; nothing is paid, so no
 // PRN is used up. Known backend bugs are marked test.fail() — they show as
@@ -21,7 +23,7 @@
 // Run: npx playwright test --project=api tests/api/Biller/SSS/sss-individual-generate-validate.api.spec.ts
 //
 // ==============================================================================
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../../../utils/apiTest';
 import { toFields } from '../../../../utils/billerooApi';
 import { sssIndividualNegativePrns as prns } from '../../../../utils/paymentConsoleData';
 import { SssIndividualApi, type GeneratedPrn } from '../../../../pages/API/sssIndividualApi';
@@ -56,13 +58,6 @@ test.describe('API — SSS — Individual — Generate PRN and Validate', () => 
     expect(body.data.valid).toBe(true);
     expect(body.data.message).toBe('PRN is valid.');
     expect(body.data.reference).toMatch(/^B\d{12}[A-Z0-9]+$/); // e.g. B261203081421Q1073I8
-  });
-
-  test('Validate v1 accepts the generated PRN', REGRESSION, async ({ request }) => {
-    const sss = new SssIndividualApi(request);
-    const { status, body } = await sss.validate(gen.prn, gen.amount, 'PH', 'v1');
-    expect(status).toBe(200);
-    expect(body.data).toEqual({ valid: true, message: 'Payment Reference No. is valid' });
   });
 
   test('Alpha-3 country code (PHL) is accepted', REGRESSION, async ({ request }) => {
