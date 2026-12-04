@@ -145,8 +145,23 @@ export default defineConfig({
       name: 'api',
       testDir: './tests/api',
       testMatch: /\.api\.spec\.ts$/,
+      // The SSS pay flows have their own project below.
+      testIgnore: /SSS Pay[\\/]/,
       retries: 0,
       // No app page — utils/apiTest.ts screenshots each test's request/response instead.
+      use: { video: 'off', screenshot: 'off', headless: true },
+    },
+    // SSS happy paths, one click each in the Test Explorer:
+    //   sss-individual-pay  Biller > Generate > Validate > Pay
+    //   sss-employer-pay    Biller > Inquire  > Validate > Pay   (QA PRN pool)
+    //   sss-loans-pay       Biller > Inquire  > Validate > Pay   (QA PRN pool)
+    // Every run PAYS a PRN. Run: npx playwright test --project=api-sss-pay
+    {
+      name: 'api-sss-pay',
+      testDir: './tests/api/SSS Pay',
+      testMatch: /\.api\.spec\.ts$/,
+      retries: 0,
+      workers: 1,
       use: { video: 'off', screenshot: 'off', headless: true },
     },
   ],

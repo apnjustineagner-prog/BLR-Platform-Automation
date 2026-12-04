@@ -11,7 +11,9 @@
 //
 //   screenshots/<spec-slug>/<test-title>-api.png   + HTML report + Qase
 //
-// The full, untruncated calls are also attached to the report as api-calls.json.
+// Only the VALIDATE and PAY calls are shown (EVIDENCE_PATHS) — biller lists,
+// generate, wallet balance etc. are left out. Tests with neither get no
+// screenshot. The full list of calls is still attached as api-calls.json.
 // Calls made in beforeAll show up in the first test's screenshot.
 // The Authorization value is never recorded or shown.
 //
@@ -27,6 +29,9 @@ export { expect };
 
 // Display-only shortening; api-calls.json keeps everything.
 const MAX_ARRAY_ITEMS = 5;
+
+// Calls worth a screenshot: POST /validate, /v2/validate, /pay, /v2/pay.
+const EVIDENCE_PATHS = /^\/(v2\/)?(validate|pay)$/;
 const MAX_STRING = 80;
 
 function shortenJwt(s: string): string {
@@ -141,8 +146,10 @@ export const test = base.extend<{ apiEvidence: void }>({
         body: JSON.stringify(calls, null, 2),
         contentType: 'application/json',
       });
+      const evidence = calls.filter((c) => c.method === 'POST' && EVIDENCE_PATHS.test(c.path));
+      if (!evidence.length) return;
       try {
-        await screenshotCalls(browser, testInfo, calls);
+        await screenshotCalls(browser, testInfo, evidence);
       } catch (e) {
         // Evidence must never fail a test.
         console.warn(`[api-evidence] screenshot failed: ${(e as Error).message}`);

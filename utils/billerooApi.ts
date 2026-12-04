@@ -320,6 +320,14 @@ export class BillerooApi {
     });
   }
 
+  // GET /v2/inquire/{code}/{reference} — reference details. For SSS: unpaid
+  // PRN -> Payee Name, months, "Bill Amount" ("58,961.71"); paid -> "PRN Status".
+  async inquire(biller: string, reference: string) {
+    return this.get<ApiEnvelope<{ details: { detail: number; description: string; value: string }[] }>>(
+      `/v2/inquire/${biller}/${encodeURIComponent(reference)}`
+    );
+  }
+
   // POST /status { reference } — reference = data.reference from pay.
   async status(reference: string) {
     return this.post<ApiEnvelope<{ statusCode: string | null; statusDescription: string | null }>>(
