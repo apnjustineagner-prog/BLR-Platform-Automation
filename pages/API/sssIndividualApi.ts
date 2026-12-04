@@ -31,6 +31,7 @@
 // ==============================================================================
 import { APIRequestContext } from '@playwright/test';
 import { toFields, type FieldValue } from '../../utils/billerooApi';
+import type { SssPayPrn } from '../../utils/sssApiData';
 import { sssIndividualGeneratePrn } from '../../utils/paymentConsoleData';
 import { SssApi } from './sssApi';
 
@@ -109,9 +110,38 @@ export class SssIndividualApi extends SssApi {
         tried.push(`${month}: ${message}`);
         if (/already paid/i.test(message)) break;
         if (!/error was encountered/i.test(message))
-          throw new Error(`POST /generate failed: ${message}`);
+          throw new Error(
+            `POST /generate failed for SS ${ssNumber} month ${month}: ${message}\nEarlier months:\n${tried.join('\n')}`
+          );
       }
     }
     throw new Error(`No unpaid month found for SS ${ssNumber}:\n${tried.join('\n')}`);
+  }
+
+  // ── validate (list first, then generate) ──────────────────────────────────
+
+  // First valid PRN from the list; if none is left, generates a new OFW PRN
+  // (pay slot) and validates that. Returns which source was used.
+  async validateOrGenerate(
+    prns: readonly string[]
+  ): Promise<SssPayPrn & { reference: string; source: 'list' | 'generated'; listError?: string }> {
+    try {
+      return { ...(await this.validateFirstValid(prns)), source: 'list' };
+    } catch (e) {
+      const listError = (e as Error).message;
+      const gen = await this.generatePrn(SSS_GENERATE_SLOTS.pay);
+      const { status, body } = await this.validate(gen.prn, gen.amount);
+      if (status !== 200 || !body.data?.valid || !body.data.reference)
+        throw new Error(
+          `Generated PRN ${gen.prn} did not validate: HTTP ${status} ${JSON.stringify(body.data ?? body)}`
+        );
+      return {
+        prn: gen.prn,
+        amount: gen.amount,
+        reference: body.data.reference,
+        source: 'generated',
+        listError,
+      };
+    }
   }
 }

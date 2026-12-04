@@ -11,7 +11,7 @@
 //
 //   screenshots/<spec-slug>/<test-title>-api.png   + HTML report + Qase
 //
-// Only the VALIDATE and PAY calls are shown (EVIDENCE_PATHS) — biller lists,
+// Only the VALIDATE, PAY and GENERATE calls are shown (EVIDENCE_PATHS) — biller lists,
 // generate, wallet balance etc. are left out. Tests with neither get no
 // screenshot. The full list of calls is still attached as api-calls.json.
 // Calls made in beforeAll show up in the first test's screenshot.
@@ -28,11 +28,12 @@ import { attachScreenshot } from './attachScreenshot';
 export { expect };
 
 // Display-only shortening; api-calls.json keeps everything.
-const MAX_ARRAY_ITEMS = 5;
+const MAX_ARRAY_ITEMS = 10;
 
-// Calls worth a screenshot: POST /validate, /v2/validate, /pay, /v2/pay.
-const EVIDENCE_PATHS = /^\/(v2\/)?(validate|pay)$/;
-const MAX_STRING = 80;
+// Calls worth a screenshot: POST /validate, /v2/validate, /pay, /v2/pay, and
+// /generate (Individual falls back to it when its PRN list is empty).
+const EVIDENCE_PATHS = /^\/((v2\/)?(validate|pay)|generate)$/;
+const MAX_STRING = 200;
 
 function shortenJwt(s: string): string {
   return s.replace(/eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/g, (jwt) => `${jwt.slice(0, 16)}…${jwt.slice(-8)}`);

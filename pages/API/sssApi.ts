@@ -124,26 +124,31 @@ export class SssApi {
     );
   }
 
-  // Validates the PRNs in order and returns the first valid one with its
-  // transactionReference. Paid / cancelled PRNs are skipped.
-  async validateFirstValid(
-    prns: readonly SssPayPrn[]
-  ): Promise<SssPayPrn & { reference: string }> {
+  // Goes through the PRNs in order and returns the first valid one with its
+  // amount and transactionReference. The amount comes from GET /v2/inquire
+  // ("Bill Amount"); paid / cancelled PRNs (no Bill Amount) are skipped.
+  async validateFirstValid(prns: readonly string[]): Promise<SssPayPrn & { reference: string }> {
     const code = await this.billerCode();
     const skipped: string[] = [];
-    for (const { prn, amount } of prns) {
+    for (const prn of prns) {
+      const info = await this.inquire(prn, code);
+      if (!info.amount) {
+        skipped.push(`${prn}: ${info.status ?? JSON.stringify(info.details)}`);
+        continue;
+      }
       const { status, body } = await this.api.validate(
         code,
-        toFields(prn, amount, SSS_INDIVIDUAL_PAY.countryCode),
+        toFields(prn, info.amount, SSS_INDIVIDUAL_PAY.countryCode),
         SSS_API_VERSION
       );
       if (status === 200 && body.data?.valid && body.data.reference)
-        return { prn, amount, reference: body.data.reference };
-      const why = body.data?.message ?? body.data?.fields?.map((f) => f.message).join('; ') ?? body.message;
+        return { prn, amount: info.amount, reference: body.data.reference };
+      const why =
+        body.data?.message ?? body.data?.fields?.map((f) => f.message).join('; ') ?? body.message;
       skipped.push(`${prn}: HTTP ${status} ${why}`);
     }
     throw new Error(
-      `No valid ${this.billerName} PRN left — add more to SSS_PAY_PRNS in utils/sssApiData.ts:\n${skipped.join('\n')}`
+      `No valid ${this.billerName} PRN left — paste new PRNs from SSS into SSS_PAY_PRNS.${this.biller} (utils/sssApiData.ts):\n${skipped.join('\n')}`
     );
   }
 
@@ -173,8 +178,10 @@ export class SssApi {
     };
   }
 
-  async pay(req: PayRequest) {
-    return this.api.pay(req, true, SSS_API_VERSION);
+  // passThrough=true: money is collected outside, the wallet is NOT debited.
+  // passThrough=false: a normal payment — debits /wallet/balance.
+  async pay(req: PayRequest, passThrough = true) {
+    return this.api.pay(req, passThrough, SSS_API_VERSION);
   }
 
   async status(reference: string) {

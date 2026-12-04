@@ -1,0 +1,172 @@
+{
+  "info": {
+    "name": "Billeroo API \u2014 SSS Generate PRN (test-api)",
+    "description": "Generate an SSS - Individual PRN on test-api.billeroo.com.\n\n1. Set the collection variable `auth` to the BILLEROO_API_AUTH value from .env (sent as the Authorization header, no 'Bearer').\n2. Run '1. Get biller' (saves `sssiCode`, valid 30 min).\n3. Set ssNumber / month / amount, run '2. Generate PRN'. The PRN is saved to `prn`.\n4. '3. Inquire PRN' shows its status and Bill Amount.\n\nNotes:\n- /generate always answers HTTP 200; success = data.reference. A month that is already paid answers 'Applicable month MMYYYY is already paid.' \u2014 move to the next month.\n- Generating a new PRN for the same SS Number + month CANCELS the older unpaid PRN.\n- Paying a PRN closes that SS Number + month.\n- Month format MMYYYY (e.g. 052032). Member type 5 = OFW (amount 1200.00).\n- Paste generated PRNs into SSS_PAY_PRNS.individual in utils/sssApiData.ts for the API pay specs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "Authorization",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{auth}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://test-api.billeroo.com"
+    },
+    {
+      "key": "auth",
+      "value": ""
+    },
+    {
+      "key": "sssiCode",
+      "value": ""
+    },
+    {
+      "key": "memberType",
+      "value": "5"
+    },
+    {
+      "key": "ssNumber",
+      "value": "0666666668"
+    },
+    {
+      "key": "amount",
+      "value": "1200.00"
+    },
+    {
+      "key": "month",
+      "value": "052032"
+    },
+    {
+      "key": "prn",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Get biller (SSS - Individual)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "const b = (body.data || []).find(x => x.value === 'SSS - Individual');",
+              "pm.test('SSS - Individual is listed', () => pm.expect(b, 'biller').to.exist);",
+              "if (b) { pm.collectionVariables.set('sssiCode', b.code); console.log('sssiCode saved (expires in 30 min)'); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept-Language",
+            "value": "en"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/v2/biller?category=GOVERNMENT",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v2",
+            "biller"
+          ],
+          "query": [
+            {
+              "key": "category",
+              "value": "GOVERNMENT"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. Generate PRN",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = pm.response.json().data || {};",
+              "pm.test('PRN generated', () => pm.expect(d.reference, d.message).to.be.a('string'));",
+              "if (d.reference) { pm.collectionVariables.set('prn', d.reference); console.log('PRN', d.reference); }",
+              "else console.log('Not generated:', d.message);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "en"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"biller\": \"{{sssiCode}}\",\n  \"fields\": [\n    {\n      \"field\": \"1\",\n      \"value\": \"{{memberType}}\"\n    },\n    {\n      \"field\": \"2\",\n      \"value\": \"{{ssNumber}}\"\n    },\n    {\n      \"field\": \"3\",\n      \"value\": \"{{amount}}\"\n    },\n    {\n      \"field\": \"4\",\n      \"value\": \"0\"\n    },\n    {\n      \"field\": \"5\",\n      \"value\": \"{{month}}\"\n    },\n    {\n      \"field\": \"6\",\n      \"value\": \"{{month}}\"\n    },\n    {\n      \"field\": \"7\",\n      \"value\": \"0\"\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/generate",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "generate"
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Inquire PRN (status + Bill Amount)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept-Language",
+            "value": "en"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/v2/inquire/{{sssiCode}}/{{prn}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v2",
+            "inquire",
+            "{{sssiCode}}",
+            "{{prn}}"
+          ]
+        }
+      }
+    }
+  ]
+}
