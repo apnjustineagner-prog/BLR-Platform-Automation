@@ -12,7 +12,7 @@
 // EACH RUN PAYS ONE PRN. Add more to SSS_PAY_PRNS.employer (utils/sssApiData.ts)
 // when step 2 says none is left. No retries: a retry would pay another one.
 //
-// Run: npx playwright test --project=api-sss-pay "tests/api/SSS Pay/sss-employer-pay.api.spec.ts"
+// Run: npx playwright test --project=api "tests/api/SSS Pay/sss-employer-pay.api.spec.ts"
 //
 // ==============================================================================
 import { test, expect } from '../../../utils/apiTest';
