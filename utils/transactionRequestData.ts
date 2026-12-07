@@ -24,12 +24,14 @@ export type MerchantScope = {
 };
 
 export const merchantScopes: Record<'mainMerchant' | 'subMerchant', MerchantScope> = {
+  // Read 2026-12-07 from the Business filter (same on the Transaction page).
   mainMerchant: {
-    ownBusiness: 'TODO',
-    subMerchants: [],
+    ownBusiness: 'Main Level 2',
+    subMerchants: ['Sublevel 1'],
   },
+  // Sub-merchant under Main Level 2 (account "Sublevel"); confirm on its first run.
   subMerchant: {
-    ownBusiness: 'TODO',
+    ownBusiness: 'Sublevel 1',
     subMerchants: [],
   },
 };
@@ -44,8 +46,7 @@ export function allowedBusinesses(scope: MerchantScope): string[] {
 export const TR_FROM = ALL_TRANSACTIONS_FROM;
 export const TR_TO = ALL_TRANSACTIONS_TO;
 
-// Most rows pulled in one call to add up the listed amounts (total-amount check).
-// A range with more entries than this is narrowed to the last 30 days.
+// Most rows pulled in one call to check every listed request's business.
 export const TR_MAX_ROWS = 5_000;
 
 // Group headings the grouped dropdowns show (as the Transaction page shows them).

@@ -79,7 +79,12 @@ export class TransactionRequestPage {
     this.tableInfo = page.locator('#transaction-requestTable_info');
     this.tableProcessing = page.locator('#transaction-requestTable_processing');
     // Old page: DataTables excelHtml5 button "Export". Transaction page: "Export CSV".
-    this.exportButton = page.getByRole('button', { name: /^\s*export( csv)?\s*$/i });
+    // DataTables' Excel button (button.buttons-excel, text "Export", seen on the
+    // BLR-1036 page 2026-12-07) didn't match by role name, so the class is the fallback.
+    this.exportButton = page
+      .getByRole('button', { name: /^\s*export( csv)?\s*$/i })
+      .or(page.locator('button.buttons-excel'))
+      .first();
   }
 
   // --- Sidebar --------------------------------------------------------------
@@ -199,7 +204,7 @@ export class TransactionRequestPage {
   }
 
   // Clicks Apply Filter and waits for the list search, the table redraw and
-  // the totals call. Re-clicks if a click sends no search (Transaction List
+  // (up to 5s more) the totals call, if the page still sends one. Re-clicks if a click sends no search (Transaction List
   // does this now and then; assumed the same here).
   async applyFilters(): Promise<TrSearchResult> {
     for (let attempt = 1; ; attempt++) {
@@ -225,7 +230,13 @@ export class TransactionRequestPage {
         `Transaction Request search answered HTTP ${searchResponse.status()}`
       ).toBe(true);
       const entries = await this.waitForTableLoaded();
-      const totalsResponse = await totalsWait;
+      // BLR-1036 removed the total amount, so the totals call may never come.
+      // Give it 5s after the table draws instead of the full 180s (waiting the
+      // full time ran the tests past their timeout, 2026-12-07).
+      const totalsResponse = await Promise.race([
+        totalsWait,
+        this.page.waitForTimeout(5_000).then((): null => null),
+      ]);
       const query = new URL(request.url()).searchParams.get('query') ?? '';
       console.log(`[TransactionRequestPage] Applied (${query}): ${entries} entries`);
       return { entries, query, searchResponse, totalsResponse };
@@ -291,7 +302,9 @@ export async function readSelect2Options(page: Page, selectId: string): Promise<
       if (heading) {
         group = (heading.textContent ?? '').trim();
         // A real <optgroup> nests its options; take those too.
-        for (const child of Array.from(li.querySelectorAll('li.select2-results__option')) as any[]) {
+        for (const child of Array.from(
+          li.querySelectorAll('li.select2-results__option')
+        ) as any[]) {
           out.push({ group, name: (child.textContent ?? '').trim() });
         }
         continue;
@@ -313,10 +326,7 @@ export async function selectSelect2Option(page: Page, selectId: string, name: st
       () =>
         select
           .locator('option')
-          .evaluateAll(
-            (os, n) => os.some((o) => (o.textContent ?? '').trim() === n),
-            name
-          ),
+          .evaluateAll((os, n) => os.some((o) => (o.textContent ?? '').trim() === n), name),
       { message: `"${name}" should be listed in #${selectId}`, timeout: 20_000 }
     )
     .toBe(true);

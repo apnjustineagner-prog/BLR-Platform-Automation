@@ -108,7 +108,7 @@ export const accounts: Record<string, TestAccount> = {
     key: 'subMerchant',
     label: 'Sub Merchant',
     username: 'Sublevel',
-    password: 'SubLevel01Password321!1',
+    password: 'Qwertymeow!1',
     storageStateFile: 'storageState.subMerchant.json',
     paymentConsoleContext: { ...DEFAULT_CONTEXT },
     // TODO: confirm which credentials Sub Merchant has; assume ECPay for now.
@@ -118,7 +118,7 @@ export const accounts: Record<string, TestAccount> = {
     key: 'mainAgent',
     label: 'Main Agent',
     username: 'resty.mainAgent',
-    password: 'Qwertymeow!3',
+    password: 'Qwertymeow!2',
     storageStateFile: 'storageState.mainAgent.json',
     paymentConsoleContext: { ...DEFAULT_CONTEXT },
     // TODO: confirm which credentials Main Agent has; assume ECPay for now.
@@ -128,7 +128,7 @@ export const accounts: Record<string, TestAccount> = {
     key: 'subAgent',
     label: 'Sub Agent',
     username: 'resty.SubAgent',
-    password: 'Qwertymeow!2',
+    password: 'Qwertymeow!3',
     storageStateFile: 'storageState.subAgent.json',
     paymentConsoleContext: { ...DEFAULT_CONTEXT },
     // TODO: confirm which credentials Sub Agent has; assume ECPay for now.
