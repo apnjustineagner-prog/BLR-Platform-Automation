@@ -104,6 +104,28 @@ export const SSS_INDIVIDUAL_PAY = {
   },
 };
 
+// ─── BLR-1042 FOREIGN-CURRENCY PAY (amountPaidCurrency != PHP) ───────────────
+// A non-PHP (or non-blank) amountPaidCurrency makes /v2/pay re-inquire the PRN
+// with AltPayNet's FOREIGN SSS account and tag it paid with that same account.
+// Peso (PHP / blank) stays one ssPrnTagAsPaid with the LOCAL account.
+//
+// amountPaid is in the foreign currency. The backend checks it against the PHP
+// bill (isUnderpaidInPeso), so it must cover the bill at the backend's rate.
+// usdPerPhp = the rate the TLPE checkout showed in dev's BLR-1042 POT
+// (2026-12-04): "1.00 PHP = 0.0174 USD", 750.00 PHP -> 13.05 USD. amountPaid
+// = bill x rate, rounded UP to the cent so it never underpays. If the rate
+// changes, update it here (null makes the foreign spec stop before paying).
+export const SSS_FOREIGN_PAY = {
+  currency: 'USD',
+  usdPerPhp: 0.0174 as number | null,
+};
+
+// USD amount that covers a PHP bill at the given rate, rounded up to the cent.
+export function foreignAmountPaid(phpAmount: string, usdPerPhp: number): string {
+  const cents = Math.ceil(Number(phpAmount) * usdPerPhp * 100 - 1e-6);
+  return (cents / 100).toFixed(2);
+}
+
 // GET /biller/{code} and GET /v2/biller/{code} — payment requirements (same for both)
 export function sssBillerRequirements(e: SssBillerExpectation) {
   return {
@@ -144,6 +166,14 @@ export type SssPayPrn = { prn: string; amount: string };
 export const SSS_PAY_PRNS: Record<SssBillerKey, string[]> = {
   individual: [
     'OL260000100366', // paid 2026-12-04
+    'VL260000525608', // paid 2026-12-07 10:10 (BLR-1042 AC2 peso, SWB)
+    'VL260000525640', // paid 2026-12-07 11:00 (BLR-1042 AC1 USD, SWB)
+    'VL260000525721', // paid 2026-12-07 11:10 (BLR-1042 AC4 part 1 USD, SWB)
+    'VL260000525734', // paid 2026-12-07 11:15 (BLR-1042 AC4 part 2 PHP, API)
+    'VL260000525747', // paid 2026-12-07 11:20 (BLR-1042 AC2 absent currency, API)
+    'VL260000525750', // paid 2026-12-07 11:36 (BLR-1042 AC3: PHP via API, then USD not posted)
+    'VL260000525776', // paid 2026-12-07 11:54 (BLR-1042 AC5 regression, API PHP)
+    'VL260000525802', // paid 2026-12-07 13:25 (BLR-1042 email fix check, USD via SWB)
   ],
   employer: [
     '5I26U000033297', '5I26U000033307',

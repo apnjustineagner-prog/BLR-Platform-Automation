@@ -160,8 +160,25 @@ export class SssApi {
   // ── pay ───────────────────────────────────────────────────────────────────
 
   // Builds the pay body from the recipe in SSS_INDIVIDUAL_PAY (same for all SSS).
-  async buildPayRequest(prn: string, amount: string, transactionReference: string): Promise<PayRequest> {
+  //
+  // opts (BLR-1042):
+  //   currency    amountPaidCurrency. Default 'PHP'; null leaves it out
+  //               (blank currency = peso path).
+  //   amountPaid  amount in that currency. Default = the PRN amount (PHP).
+  async buildPayRequest(
+    prn: string,
+    amount: string,
+    transactionReference: string,
+    opts: { currency?: string | null; amountPaid?: string } = {}
+  ): Promise<PayRequest> {
     const p = SSS_INDIVIDUAL_PAY;
+    const customParameters: Record<string, string> = {
+      ...p.customParameters,
+      transaction_id: String(Math.floor(10_000_000 + Math.random() * 90_000_000)),
+      amountPaid: opts.amountPaid ?? amount,
+    };
+    if (opts.currency === null) delete customParameters.amountPaidCurrency;
+    else if (opts.currency !== undefined) customParameters.amountPaidCurrency = opts.currency;
     return {
       merchantReference: randomReference(30),
       transactionReference,
@@ -170,11 +187,7 @@ export class SssApi {
       paymentDate: utcPaymentDate(),
       fields: toFields(prn, amount, p.countryCode, p.email),
       notify: p.notify,
-      customParameters: {
-        ...p.customParameters,
-        transaction_id: String(Math.floor(10_000_000 + Math.random() * 90_000_000)),
-        amountPaid: amount,
-      },
+      customParameters,
     };
   }
 

@@ -68,40 +68,78 @@ export type TestCaseCard = {
   preconditions: string[];
   steps: string[];
   expected: string[];
+  // Optional, shown when given: ticket key, AC label (e.g. "Filters 1"), the
+  // AC text as written on the ticket, the test data, and the account used.
+  ticket?: string;
+  ac?: string;
+  acText?: string;
+  testData?: string;
+  account?: string;
 };
-
 const escapeHtml = (s: string): string =>
   s.replace(
     /[<>&"]/g,
     (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c] as string
   );
-
-// Renders the written test case on a throwaway page and attaches the
-// screenshot, so the case text is visible in the report next to the evidence.
+// Renders the written test case as a card laid out like the Jira Test Cases
+// table (Test Case Title + AC | Test Data), then the AC text, steps and
+// expected results, and attaches a screenshot of just the card.
 export async function attachTestCaseCard(
   testInfo: TestInfo,
   page: Page,
   card: TestCaseCard,
   baseName: string
 ): Promise<void> {
-  const list = (items: string[], tag: 'ul' | 'ol'): string =>
-    `<${tag}>${items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</${tag}>`;
-  const html = `<main style="font:15px/1.5 -apple-system,Segoe UI,sans-serif;padding:24px;max-width:960px;color:#111">
-    <h1 style="font-size:20px;margin:0 0 16px">${escapeHtml(card.title)}</h1>
-    <h2 style="font-size:16px">Preconditions</h2>${list(card.preconditions, 'ul')}
-    <h2 style="font-size:16px">Steps</h2>${list(card.steps, 'ol')}
-    <h2 style="font-size:16px">Expected results</h2>${list(card.expected, 'ul')}
-  </main>`;
+  const items = (list: string[]): string => list.map((i) => `<li>${escapeHtml(i)}</li>`).join('');
+  const runAt = new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila', hour12: false });
+  const testData = [
+    card.account ? `Logged in as ${card.account}` : '',
+    card.testData ?? '',
+    ...card.preconditions,
+  ].filter(Boolean);
+  const html = `<!doctype html><html><head><style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: #fff;
+      font: 14px/1.55 -apple-system, 'Segoe UI', Roboto, sans-serif; color: #172b4d; }
+    .card { width: 900px; border: 1px solid #dfe1e6; border-radius: 8px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #f4f5f7; text-align: left; font-weight: 600; padding: 10px 14px;
+      border-bottom: 1px solid #dfe1e6; }
+    th + th, td + td { border-left: 1px solid #dfe1e6; }
+    td { vertical-align: top; padding: 12px 14px; }
+    .title { font-weight: 700; }
+    .aclabel { margin-top: 12px; }
+    .block { border-top: 1px solid #dfe1e6; padding: 12px 14px; }
+    h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #5e6c84;
+      margin: 0 0 6px; }
+    blockquote { margin: 0; padding: 8px 12px; background: #f4f5f7; border-left: 3px solid #0b7a3e;
+      border-radius: 3px; }
+    ol, ul { margin: 0; padding-left: 22px; }
+    li { margin: 2px 0; }
+    .foot { border-top: 1px solid #dfe1e6; padding: 8px 14px; font-size: 12px; color: #5e6c84; }
+  </style></head><body><div class="card">
+    <table>
+      <tr><th style="width:55%">Test Case Title</th><th>Test Data</th></tr>
+      <tr>
+        <td><div class="title">${escapeHtml(card.title)}</div>
+          ${card.ac ? `<div class="aclabel">AC: ${escapeHtml(card.ac)}</div>` : ''}</td>
+        <td>${testData.map(escapeHtml).join('<br>')}</td>
+      </tr>
+    </table>
+    ${card.acText ? `<div class="block"><h2>Acceptance criterion</h2><blockquote>${escapeHtml(card.acText)}</blockquote></div>` : ''}
+    <div class="block"><h2>Steps</h2><ol>${items(card.steps)}</ol></div>
+    <div class="block"><h2>Expected results</h2><ul>${items(card.expected)}</ul></div>
+    <div class="foot">${escapeHtml([card.ticket, `Run ${runAt}`].filter(Boolean).join(' · '))}</div>
+  </div></body></html>`;
   const cardPage = await page.context().newPage();
   try {
     await cardPage.setContent(html, { waitUntil: 'load' });
-    const buffer = await cardPage.screenshot({ fullPage: true });
+    const buffer = await cardPage.locator('.card').screenshot();
     await attachScreenshot(testInfo, { buffer, baseName, label: 'test-case' });
   } finally {
     await cardPage.close();
   }
 }
-
 // ------------------------------------------------------------------------------
 // Dates
 // ------------------------------------------------------------------------------

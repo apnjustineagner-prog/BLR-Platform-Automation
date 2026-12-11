@@ -1,7 +1,7 @@
 # QA Kiro Skills — Export Pack
 
-These are the Kiro **skills** used to turn Jira tickets into test cases and post
-them back to Jira (comment or the ticket's **Test Cases** field). Share this
+These are the Kiro **skills** used to turn Jira tickets into test cases and write
+them back to the Jira ticket's **Test Cases** field. Share this
 folder with any QA who uses Kiro; they install the skills into their own
 `~/.kiro/skills/` directory.
 
@@ -9,8 +9,8 @@ folder with any QA who uses Kiro; they install the skills into their own
 
 | File | Skill | What it does |
 |---|---|---|
-| `jira-to-qase/SKILL.md` | `jira-to-qase` | Full pipeline: read a Jira ticket → formulate coverage → reconcile against existing Qase cases (KEEP/UPDATE/REMOVE/ADD/MOVE) → QA approval → apply in Qase → post the finalized set back to Jira. |
-| `jira-testcase-comment/SKILL.md` | `jira-testcase-comment` | Formats the finalized cases as the 4-column ADF table (Test Case Title / Test Data / Remark / Status with Pass/Fail checkboxes), grouped Valid / Negative / Edge. Used both for Jira **comments** and the Jira **Test Cases** field. |
+| `jira-to-qase/SKILL.md` | `jira-to-qase` | Full pipeline: read a Jira ticket → formulate coverage → reconcile against existing Qase cases (KEEP/UPDATE/REMOVE/ADD/MOVE) → QA approval → apply in Qase → write the finalized set into the Jira Test Cases field. |
+| `jira-testcase-comment/SKILL.md` | `jira-testcase-comment` | Formats the finalized cases as the 4-column ADF table (Test Case Title / Test Data / Remark / Status with Pass/Fail checkboxes), grouped Valid / Negative / Edge, and writes it to the ticket's **Test Cases field** (`customfield_10436`) with `editJiraIssue`. It no longer posts test cases as comments. |
 | `jira-dev-pot-verification/SKILL.md` | `jira-dev-pot-verification` | Read-only: verifies a developer's Proof of Testing on a ticket against its Acceptance Criteria and reports Covered / Partial / Not covered / Cannot verify. |
 
 ## Install (per QA)
@@ -24,7 +24,7 @@ folder with any QA who uses Kiro; they install the skills into their own
 2. Restart / reload Kiro so it picks up the new skills.
 3. Make sure the **Atlassian** and **Qase** MCP servers are configured in your
    `~/.kiro/settings/mcp.json` (the skills call these). Qase is only needed for
-   the `jira-to-qase` pipeline; the comment/field formatting and POT
+   the `jira-to-qase` pipeline; the Test Cases field formatting and POT
    verification only need Atlassian.
 
 ## Dependencies NOT included here
@@ -54,6 +54,8 @@ MOB → EWS     WARP → WARP  ES → ES
 - **Jira "Test Cases" field** (`customfield_10436` on MOB) renders ADF even
   though its metadata type is `textarea`. Write it with `contentFormat: adf`
   and a real `table` node — a plain string renders as flat text.
+- **The field holds one ADF document.** To revise it, read the current value, then
+  overwrite the whole field. There is no per-row or `commentId` edit.
 - **Comment bodies echo back as markdown** in the API response even when posted
   as ADF; that's just the response view. The stored comment is ADF and renders
   the table/checkboxes natively.

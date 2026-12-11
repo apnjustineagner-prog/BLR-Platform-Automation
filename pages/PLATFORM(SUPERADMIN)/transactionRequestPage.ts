@@ -109,18 +109,37 @@ export class TransactionRequestPage {
     return (await this.sidebarLink().count()) > 0;
   }
 
-  // Sidebar "Transaction" → "Transaction Request", as a user does.
-  async openFromSidebar(): Promise<void> {
+  // The sidebar's "Transaction" group toggle (its link is href="#").
+  sidebarTransactionGroup() {
+    return this.page
+      .locator('a[href="#"]')
+      .filter({ hasText: /^\s*Transaction\s*$/ })
+      .first();
+  }
+
+  // On the Dashboard, expands the sidebar's "Transaction" group so its links
+  // show. Returns the Transaction Request link (may not exist for the user).
+  async revealSidebarLink() {
     await this.page.goto(`${BASE_URL}/dashboard`, { waitUntil: 'domcontentloaded' });
+    await this.page
+      .getByRole('link', { name: /dashboard/i })
+      .first()
+      .waitFor({ state: 'visible', timeout: 60_000 });
     const link = this.sidebarLink().first();
     if (!(await link.isVisible().catch(() => false))) {
-      // Expand the "Transaction" group (its link is href="#").
-      await this.page
-        .locator('a[href="#"]')
-        .filter({ hasText: /^\s*Transaction\s*$/ })
-        .first()
-        .click();
+      const group = this.sidebarTransactionGroup();
+      if (await group.isVisible().catch(() => false)) {
+        await group.click();
+        // Let the submenu finish sliding open before anyone screenshots it.
+        await this.page.waitForTimeout(500);
+      }
     }
+    return link;
+  }
+
+  // Sidebar "Transaction" → "Transaction Request", as a user does.
+  async openFromSidebar(): Promise<void> {
+    const link = await this.revealSidebarLink();
     await link.click();
     await this.waitForReady();
   }
@@ -254,6 +273,20 @@ export class TransactionRequestPage {
     await expect(this.tableInfo).toHaveText(/of [\d,]+ entries/, { timeout });
     const info = (await this.tableInfo.textContent()) ?? '';
     return Number(info.match(/of ([\d,]+) entries/)![1].replace(/,/g, ''));
+  }
+
+  // The results table's body (the listed requests).
+  tableBody() {
+    return this.page.locator('#transaction-requestTable tbody');
+  }
+
+  // The "Total Amount" label's container (label + value), for screenshots.
+  totalAmountLabel() {
+    return this.page
+      .locator(':not(th):not(label) > span, :not(th) > div')
+      .filter({ hasText: /^\s*Total Amount\s*$/ })
+      .first()
+      .locator('xpath=..');
   }
 
   // The total amount shown above the table, or null if the page shows none.

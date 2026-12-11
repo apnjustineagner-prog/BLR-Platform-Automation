@@ -1,11 +1,11 @@
 ---
 name: jira-to-qase
-description: Generate test cases from Jira, reconcile against existing Qase cases (KEEP/UPDATE/REMOVE/ADD), review with the user, apply approved changes in Qase, then comment the finalized Qase set back to the Jira ticket.
+description: Generate test cases from Jira, reconcile against existing Qase cases (KEEP/UPDATE/REMOVE/ADD), review with the user, apply approved changes in Qase, then write the finalized Qase set into the Jira ticket's Test Cases field.
 ---
 
 # Jira to Qase
 
-Apply global `qa-test-case-convention.md` for how test cases are formulated (title, granularity, coverage, structure). This skill owns the full pipeline: **Jira → Qase → Jira comment**.
+Apply global `qa-test-case-convention.md` for how test cases are formulated (title, granularity, coverage, structure). This skill owns the full pipeline: **Jira → Qase → Jira Test Cases field**.
 
 ## Trigger
 Use for requests such as:
@@ -15,7 +15,7 @@ Use for requests such as:
 
 ## Standard Workflow (Jira → Qase → Jira)
 
-1. **Read Jira and formulate required coverage internally.** Retrieve the ticket via Jira/Atlassian MCP. Read the full Description/User Story, AC (check both the dedicated AC field, e.g. `customfield_10183`, and the Description), business rules, platform/module, clarifying comments, and accessible relevant attachments (including Figma/UI images when present). Formulate the required test coverage using `qa-test-case-convention.md`. **Never generate from the title alone, and never invent behavior, ACs, or business rules that the ticket does not state.** Track which AC number(s) each behavior covers — needed for the final Jira comment. See AC Sufficiency Check below before proceeding.
+1. **Read Jira and formulate required coverage internally.** Retrieve the ticket via Jira/Atlassian MCP, including its **comments** (for the dev's unit test comment; see Dev/Infra ACs). Read the full Description/User Story, AC (check both the dedicated AC field, e.g. `customfield_10183`, and the Description), business rules, platform/module, clarifying comments, and accessible relevant attachments (including Figma/UI images when present). Formulate the required test coverage using `qa-test-case-convention.md`. **Never generate from the title alone, and never invent behavior, ACs, or business rules that the ticket does not state.** Track which AC number(s) each behavior covers — needed for the Jira Test Cases field. See AC Sufficiency Check below before proceeding.
 2. **Check Qase for existing related test cases, and confirm the suite structure.** Resolve the Qase destination (project + module suite; see mapping). Retrieve existing cases and sub-suites in the target module and closely related ones via Qase MCP. **If the module suite or its action sub-suites do not exist yet (empty/new module), plan to create them per `qase-suite-organization.md`** — creating test cases in Qase always includes putting them under the correct suite structure, not a bare parent suite. New sub-suites are part of the plan presented in step 5 and created in step 7.
 3. **Compare** required coverage (from Jira) against existing Qase cases.
 4. **Classify each case, and align it to the suite structure.** Put every case in exactly one bucket, and at the same time determine where it belongs in the suite per `qase-suite-organization.md`:
@@ -27,15 +27,34 @@ Use for requests such as:
    See Classification Rules and Suite Refinement below. Refining and aligning existing cases happens together with coverage — the same pass cleans up structure and convention, not just gaps.
 5. **Present proposed changes, suite structure, and titles for QA review.** Show the KEEP / UPDATE / REMOVE / ADD / MOVE plan grouped by target sub-suite (see Review Presentation). For UPDATE/ADD, include the case content (Title, Description, Preconditions, Steps, Expected Result, Test Data as applicable) and the AC number(s) each covers. Include any new sub-suites to be created and cases to be moved. Use temporary `TC-01` labels; never invent Qase IDs. Use native review/approval UI when available.
    - **Revise** only requested cases/fields on request, preserve unchanged content, reassess AC coverage if scope changes, and present again.
-6. **QA approves.** This is the single approval gate. Never create/update/remove/move Qase cases or suites, and never post the Jira comment, before approval.
+6. **QA approves.** This is the single approval gate. Never create/update/remove/move Qase cases or suites, and never write the Jira Test Cases field, before approval.
 7. **Apply approved changes in Qase.** Create any approved sub-suites first, then execute the approved UPDATE / REMOVE / ADD / MOVE (KEEP is a no-op). Place each new case directly in the correct sub-suite. Moving a case = update `suite_id` only; never recreate to move (preserve case IDs and history). Preserve approved content except Qase-required field formatting. Never introduce new scenarios during execution. Never remove a case that was not approved for removal.
-8. **Retrieve and validate the final test case set from Qase.** Re-fetch the target suite(s) from Qase and confirm the applied changes match the approved plan (expected cases exist with correct titles/IDs, removed cases are gone). This validated set — with real Qase IDs — is the source of truth for the Jira comment.
-9. **Comment the finalized Qase set to the Jira ticket.** Post the validated Qase cases as a comment on the same ticket using the `jira-testcase-comment` skill's ADF format, grouped by behavior (Valid / Negative / Edge). The comment must mirror Qase, not regenerate from the ticket. See Final Jira Comment below.
+8. **Retrieve and validate the final test case set from Qase.** Re-fetch the target suite(s) from Qase and confirm the applied changes match the approved plan (expected cases exist with correct titles/IDs, removed cases are gone). This validated set — with real Qase IDs — is the source of truth for the Jira Test Cases field.
+9. **Write the finalized Qase set to the Jira ticket's Test Cases field.** Use the `jira-testcase-comment` skill's ADF format, grouped by behavior (Valid / Negative / Edge). The QA tables mirror Qase, not regenerate from the ticket. Dev/Infra rows (Jira-only, no Qase ID) go in their own table below the QA tables.
 
-### Important Rule — Qase success gates the Jira comment
-The Jira comment must reflect the **actual finalized test cases stored in Qase**. If any Qase create, update, or remove operation fails, **do NOT post the Jira comment**. Report the specific Qase failure, stop, and only post to Jira once the Qase changes are successfully completed and validated (step 8).
+### Important Rule — Qase success gates the Jira Test Cases field
+The Jira Test Cases field must reflect the **actual finalized test cases stored in Qase**. If any Qase create, update, or remove operation fails, **do NOT write the Jira Test Cases field**. Report the specific Qase failure, stop, and only write to Jira once the Qase changes are successfully completed and validated (step 8).
+
+## Dev/Infra ACs (Jira-only, no Qase)
+Some ACs are verified by the dev's unit tests, not by QA. Handle them as a separate group.
+
+**Trigger: an AC is Dev/Infra when:**
+- it carries a note starting with **"For Dev Checking"** (the full wording varies, e.g. "For Dev Checking and Proof" or "For Dev Checking and Proof by Unit Tests"), or
+- it mentions **RabbitMQ** (e.g. "logs are masked in RabbitMQ"), with or without the note.
+All other ACs are **QA Tests**.
+
+**What Kiro does on every "create test cases" prompt:**
+1. In step 1, also read the ticket **comments** and find the dev's unit test comment (test names, what they cover, result).
+2. Split the ACs into QA Tests and Dev/Infra Tests.
+3. **QA Tests** go through steps 2-9 as usual (Qase, then the Test Cases field).
+4. **Dev/Infra Tests** go to the Jira Test Cases field only. **No Qase case and no Qase ID.** They are not classified, not part of the Qase plan, and not applied in Qase.
+5. Build one Dev/Infra row per Dev/Infra AC from the dev's unit test comment: title, Test Data, and a Remark that references the unit test(s) and result. Do not invent scenarios that are not in the dev's unit tests. What the dev puts in the unit tests is the dev's concern.
+6. If a Dev/Infra AC has no matching unit test in the comment (or there is no comment yet), still add the row, put `Gap: no matching unit test in dev comment` in Remark, tell the user, and never treat it as passed.
+7. Show the Dev/Infra rows in the step 5 review next to the QA plan. They need no Qase approval, but QA still reviews them.
+8. Step 9 writes **two separate tables**: QA Tests first, Dev/Infra Tests below (see `jira-testcase-comment`). The Qase failure gate applies to the QA table only; the Dev/Infra table does not depend on Qase.
 
 ## AC Sufficiency Check (before generating)
+Clarification questions apply to **QA Test ACs only**. Skip Dev/Infra ACs (note or RabbitMQ); the dev owns those.
 Analyze the ticket's Acceptance Criteria — but only as deeply as needed to write correct cases:
 - If the AC (in the AC field or description) is **sufficient**, proceed. Do not over-analyze or re-derive requirements that are already clear.
 - If the AC is **missing, unclear, or incomplete for the behavior in scope**, **ask the user** — do not guess or fabricate from the title/story. Group the questions.
@@ -87,13 +106,13 @@ Aligning and refining the suite happens **together with** the coverage/classific
 - Leave the parent/module suite free of direct cases once sub-suites are in use.
 - Refinement also brings existing cases into `qa-test-case-convention.md` (via UPDATE) — see Convention Check During Reconciliation.
 
-## Final Jira Comment (step 9)
-After Qase changes succeed and are validated, post the finalized cases to the Jira ticket via the `jira-testcase-comment` skill, with these pipeline-specific overrides:
+## Final Jira Test Cases Field (step 9)
+After Qase changes succeed and are validated, write the finalized cases to the Jira ticket's Test Cases field (`customfield_10436`, via `editJiraIssue` with `contentFormat: "adf"`) using the `jira-testcase-comment` skill, with these pipeline-specific overrides:
 - **Source of truth is Qase**, not the ticket. Use the validated Qase case titles (and include Qase IDs).
 - **Group by test behavior**, one ADF table per group, each under its own heading in this order: **Valid Tests**, **Negative Tests**, **Edge Cases**. Omit a group that has no cases.
-- **Column 1 = Test Case Title**, with the covered **AC number(s)** on the line directly beneath the title in the same cell (e.g. `AC: 1, 3`). Do not put steps/preconditions in this column for the pipeline comment.
+- **Column 1 = Test Case Title**, with the covered **AC number(s)** on the line directly beneath the title in the same cell (e.g. `AC: 1, 3`). Do not put steps/preconditions in this column.
 - **Columns 2–4** unchanged: **Test Data | Remark (blank) | Status** (green `Test Passed` / red `Test Failed` checkboxes).
-- If a prior test-case comment exists on the ticket, update it (pass `commentId`) rather than stacking duplicates.
+- The field holds one ADF document. To revise it, read the current value and overwrite the whole field. Do not post test cases as a comment.
 
 ## Report results
 Report accurately at each stage; do not claim Qase or Jira success unless the MCP confirms it.
@@ -120,4 +139,4 @@ If unmapped, ask; never guess.
 If the user asks only for titles/ideas/scenarios/coverage, return only that detail. Do not touch Qase and do not post to Jira unless later requested.
 
 ## Tool Failure
-If Jira or Qase MCP fails, state the specific issue briefly, never fabricate content or a success status, and ask only for the minimum content needed to continue manually. Per the Important Rule, a Qase failure blocks the step-9 Jira comment.
+If Jira or Qase MCP fails, state the specific issue briefly, never fabricate content or a success status, and ask only for the minimum content needed to continue manually. Per the Important Rule, a Qase failure blocks the step-9 Jira Test Cases field write.

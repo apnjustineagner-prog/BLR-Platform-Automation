@@ -10,3 +10,9 @@ logs/latest-run.log
 utils/key.json
 screenshots/
 .DS_Store
+
+# Local-only: proof-of-test evidence (already attached to the tickets), MCP scratch, ad-hoc run logs
+POT/
+.playwright-mcp/
+.explore-tmp/
+logs/blr-*.log
