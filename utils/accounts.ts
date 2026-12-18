@@ -117,8 +117,8 @@ export const accounts: Record<string, TestAccount> = {
   mainAgent: {
     key: 'mainAgent',
     label: 'Main Agent',
-    username: 'resty.mainAgent',
-    password: 'Qwertymeow!2',
+    username: 'resty.MainAgent',
+    password: 'Billeroo!1234567',
     storageStateFile: 'storageState.mainAgent.json',
     paymentConsoleContext: { ...DEFAULT_CONTEXT },
     // TODO: confirm which credentials Main Agent has; assume ECPay for now.

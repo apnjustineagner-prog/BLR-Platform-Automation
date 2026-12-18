@@ -36,7 +36,12 @@ export const NEW_COLUMNS: SssReportColumn[] = ['Currency', 'Payment Option', 'Co
 
 // Payment Option values the report may show. The ticket doesn't list them:
 // TODO confirm with dev (spelling and case), then tighten the check in the spec.
-export const PAYMENT_OPTIONS: RegExp[] = [/card|visa|mastercard|credit|debit/i, /e-?wallet|gcash|maya/i, /bank|online/i, /otc|over the counter|cash/i];
+export const PAYMENT_OPTIONS: RegExp[] = [
+  /card|visa|mastercard|credit|debit/i,
+  /e-?wallet|gcash|maya/i,
+  /bank|online/i,
+  /otc|over the counter|cash/i,
+];
 
 // Country of Origin may come as a code (US) or a full name (United States).
 // TODO confirm the format with dev.
@@ -101,7 +106,13 @@ function knownFromEnv(prefix: 'LOCAL' | 'FOREIGN'): KnownTransaction | null {
 export const LOCAL_TRANSACTION = knownFromEnv('LOCAL');
 export const FOREIGN_TRANSACTION = knownFromEnv('FOREIGN');
 
-export const KNOWN_TRANSACTIONS: KnownTransaction[] = [LOCAL_TRANSACTION, FOREIGN_TRANSACTION].filter(
-  (t): t is KnownTransaction => t !== null
-);
+export const KNOWN_TRANSACTIONS: KnownTransaction[] = [
+  LOCAL_TRANSACTION,
+  FOREIGN_TRANSACTION,
+].filter((t): t is KnownTransaction => t !== null);
 
+// BLR-1045: a transaction is Local only when its Country of Origin is the
+// Philippines AND its Currency is PHP; everything else is Foreign.
+export function isLocalRow(row: Record<string, string>): boolean {
+  return COUNTRY_FORMS.PH.test(row['Country of Origin'] ?? '') && (row['Currency'] ?? '') === 'PHP';
+}

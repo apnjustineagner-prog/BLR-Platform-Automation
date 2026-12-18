@@ -37,13 +37,14 @@
 //     Bootstrap custom-control input with nothing to click, so users can't
 //     see or use it. The Select All Processors cases fail on that.
 //   - "Select All Billers" has no label yet either (#selectAllBillers).
-//   - Stepper 3 lists the same billers under every processor group: every
-//     biller of the Account Credential (442 for AltPayNet Test Credential,
-//     from 8 processors, of which only 22 are BAYAD's). Stepper 3 - 1 checks
-//     each biller's processor id (pid in its value) and fails on it.
-//   - Confirming an Account Credential change doesn't clear the Stepper 3
-//     ticks: a biller ticked before (ABRA) is still ticked when Stepper 3 is
-//     opened again with the new credential. Stepper 1 - 3 fails on it.
+//   - Wrong billers per processor, from the API (re-checked 2026-12-11, 3rd
+//     run): GET /lookup/processor-billers returns one entry per processor,
+//     but BAYAD and the 4 Recharge 360 entries each hold ECPAY's 417 billers
+//     and none of their own (BAYAD's 22 are missing); the ECPAY entry holds 6
+//     billers of other processors. The page shows what the API returns.
+//     Stepper 3 - 1 fails on it (each biller's pid vs the group's processor).
+//   - Fixed by dev (passes on the 3rd run): confirming an Account Credential
+//     change now clears the Stepper 3 ticks (Stepper 1 - 3).
 //   (Stepper 3 loaded from the second run on 2026-12-11, once
 //   /lookup/processor-billers was deployed.)
 //   - "Select at least one processor/biller to proceed." is shown from the

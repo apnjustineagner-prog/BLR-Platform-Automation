@@ -1,0 +1,251 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Read BLR-1025 (read-only) and confirm how the release scope is stored": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477262158
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477270160
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477357122
+      }
+    ],
+    "2.1 Add webhook placeholders to `.env` and verify it is git-ignored": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477262210
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477361213
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477433995
+      }
+    ],
+    "2.2 Add the `announce` npm script and the `fast-check` devDependency": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477262259
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477361674
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477434208
+      }
+    ],
+    "3.1 Create `scripts/announceLib.ts` with the pure functions": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477262342
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477437575
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477485455
+      }
+    ],
+    "4.1 Add `parseArgs` and `buildPayload` to `scripts/announceLib.ts`": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477262384
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477489779
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477537587
+      }
+    ],
+    "5.1 Add `resolveTarget`, `isEnvFileIgnored`, and `redactUrl` to `scripts/announceLib.ts`": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477262424
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477542568
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477587541
+      }
+    ],
+    "5.2 Add `renderPreview`, `confirmSend`, and `sendPayload` to `scripts/announceLib.ts`": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477262460
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477592002
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477633604
+      }
+    ],
+    "6. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477262493
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477637361
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477675873
+      }
+    ],
+    "7.1 Create `scripts/announce.ts` with an injectable `runCli`": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477262532
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477680340
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477741102
+      }
+    ],
+    "8.1 Create `.kiro/skills/deployment-announcement/SKILL.md`": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477262588
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477745530
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477786508
+      }
+    ],
+    "9. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477262641
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477790975
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477824004
+      }
+    ],
+    "10. Dry-run BLR-1025 and show the preview only": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477262683
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477827668
+      },
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477855379
+      }
+    ],
+    "2. Project setup and secrets hygiene": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477434247
+      }
+    ],
+    "3. Implement validation and formatting in `scripts/announceLib.ts`": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477485552
+      }
+    ],
+    "4. Implement argument parsing and payload construction": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477537625
+      }
+    ],
+    "5. Implement target resolution, preview, confirmation, and sending": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477633667
+      }
+    ],
+    "7. Implement the CLI entry point `scripts/announce.ts`": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477741183
+      }
+    ],
+    "8. Write the Announcement_Skill": [
+      {
+        "executionId": "daedfb22-3ab3-4388-a37e-eca45d574543",
+        "chatSessionId": "sess_3447651e-a58c-4f31-8715-969850976dce",
+        "timestamp": 1797477786546
+      }
+    ]
+  }
+}

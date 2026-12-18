@@ -55,7 +55,7 @@ function buildAccountProjects(): Project[] {
       name: browserName,
       dependencies: [setupName],
       // API specs run in the separate "api" project (no login, no browser).
-      testIgnore: /tests[\\/]api[\\/]/,
+      testIgnore: /tests[\\/](api|unit)[\\/]/,
       use: {
         browserName: 'chromium',
         viewport: VIEWPORT,
@@ -149,6 +149,15 @@ export default defineConfig({
       testMatch: /\.api\.spec\.ts$/,
       retries: 0,
       // No app page — utils/apiTest.ts screenshots each test's request/response instead.
+      use: { video: 'off', screenshot: 'off', headless: true },
+    },
+    // Pure unit/property tests (no browser, no login, no network).
+    // Run: npx playwright test --project=unit
+    {
+      name: 'unit',
+      testDir: './tests/unit',
+      testMatch: /\.spec\.ts$/,
+      retries: 0,
       use: { video: 'off', screenshot: 'off', headless: true },
     },
   ],

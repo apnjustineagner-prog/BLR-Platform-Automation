@@ -1,0 +1,23 @@
+
+Running 1 test using 1 worker
+
+[1A[2K[1/1] [setup-admin] › tests/auth.setup.ts:79:6 › authenticate
+[1A[2K[setup-admin] › tests/auth.setup.ts:79:6 › authenticate
+[auth.setup] Env reachable: https://test-web-admin.billeroo.com/login → HTTP 200 in 479ms
+
+[1A[2K[auth.setup] Authenticating as: Admin (Super Admin) (AgnerTest123)
+
+[1A[2K[cleanInbox] Moved 10 Billeroo email(s) to [Gmail]/Trash
+
+[1A[2K[BlrLoginPage] OTP page reached, fetching code from Gmail...
+
+[1A[2K[fetchOtp] OTP found by context: 754375
+
+[1A[2K[BlrLoginPage] Filling OTP (attempt 1)...
+
+[1A[2K[BlrLoginPage] Login successful
+
+[1A[2K[auth.setup] Session saved to storageState.json
+
+[global-teardown] Session kept for reuse (set FRESH_LOGIN=1 to force a new login).
+[1A[2K  1 passed (59.0s)
